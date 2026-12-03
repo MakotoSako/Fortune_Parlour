@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI手相占い - Mystic Palm Reader</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Shippori Mincho & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['"Shippori Mincho"', 'serif'],
+                    },
+                    colors: {
+                        mystic: {
+                            950: '#0d0714',
+                            900: '#160d24',
+                            800: '#24153b',
+                            700: '#362057',
+                            gold: '#d4af37',
+                            goldLight: '#f3e5ab',
+                            goldDark: '#aa8212'
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'scan': 'scan 2.5s ease-in-out infinite',
+                        'fade-in': 'fadeIn 0.6s ease-out forwards',
+                    },
+                    keyframes: {
+                        scan: {
+                            '0%, 100%': { top: '12%' },
+                            '50%': { top: '86%' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0d0714;
+            background-image: radial-gradient(circle at 50% 0%, #24153b 0%, #0d0714 70%);
+            min-height: 100vh;
+        }
+        .gold-glow {
+            box-shadow: 0 0 25px rgba(212, 175, 55, 0.25);
+        }
+        .mirror-video {
+            transform: scaleX(-1);
+        }
+    </style>
+</head>
+<body class="text-slate-100 font-sans antialiased flex flex-col min-h-screen selection:bg-mystic-gold selection:text-mystic-950">
+
+    <!-- ヘッダー -->
+    <header class="w-full py-4 px-4 sm:px-8 border-b border-mystic-gold/20 bg-mystic-950/60 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-mystic-gold to-mystic-goldDark flex items-center justify-center text-mystic-950 shadow-md">
+                    <i class="fa-solid fa-hand-sparkles text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-serif font-bold text-lg sm:text-xl text-mystic-goldLight tracking-wider">AI手相占い</h1>
+                    <p class="text-[11px] text-purple-300/80 hidden sm:block">Mystic Palm Reader</p>
+                </div>
+            </div>
+
+            <!-- 左手・右手 切り替えトグル＆AI設定ボタン -->
+            <div class="flex items-center gap-2">
+                <div class="flex items-center bg-mystic-950/90 p-1 rounded-full border border-mystic-gold/30">
+                    <button id="btn-left-hand" onclick="setHand('left')" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 bg-mystic-gold text-mystic-950 shadow">
+                        左手 <span class="hidden sm:inline text-[10px] opacity-80">(先天運)</span>
+                    </button>
+                    <button id="btn-right-hand" onclick="setHand('right')" class="px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 text-purple-200 hover:text-white">
+                        右手 <span class="hidden sm:inline text-[10px] opacity-80">(後天運)</span>
+                    </button>
+                </div>
+                <button onclick="toggleApiModal()" title="Gemini AI連携設定" class="w-9 h-9 rounded-full bg-mystic-950/90 border border-mystic-gold/30 text-mystic-gold hover:bg-mystic-800 flex items-center justify-center transition relative">
+                    <i class="fa-solid fa-key text-xs"></i>
+                    <span id="api-status-dot" class="hidden absolute top-0.5 right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-400 border border-mystic-950"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Gemini APIキー設定モーダル（任意） -->
+    <div id="api-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-mystic-900 border border-mystic-gold/50 rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="font-serif font-bold text-lg text-mystic-goldLight flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles text-mystic-gold"></i> Gemini AI リアル鑑定設定
+                </h3>
+                <button onclick="toggleApiModal()" class="text-purple-300 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-purple-200/85 leading-relaxed mb-4">
+                Google AI Studio で取得した無料APIキーを入力すると、撮影した写真から本物のシワの枝分かれや細かな線まで Gemini AI が直接読み取って鑑定します。（未入力の場合は内蔵の画像解析エンジンが自動動作します）
+            </p>
+            <div class="mb-4">
+                <label class="block text-xs text-mystic-gold mb-1.5 font-medium">Gemini API Key（ブラウザ内にのみ保存）</label>
+                <input type="password" id="api-key-input" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-xl bg-mystic-950 border border-mystic-gold/30 text-sm text-white focus:outline-none focus:border-mystic-gold">
+            </div>
+            <div class="flex items-center justify-end gap-2.5">
+                <button onclick="clearApiKey()" class="px-4 py-2 rounded-xl text-xs text-purple-300 hover:text-white transition">
+                    クリア
+                </button>
+                <button onclick="saveApiKey()" class="px-5 py-2 rounded-xl bg-mystic-gold text-mystic-950 font-bold text-xs hover:brightness-110 transition">
+                    保存する
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-4 py-6 flex flex-col items-center">
+
+        <!-- カスタムメッセージボックス（alert代替） -->
+        <div id="message-box" class="hidden w-full max-w-lg mb-4 p-4 rounded-xl bg-red-950/90 border border-red-500/50 text-red-100 text-sm flex items-start justify-between gap-3 shadow-lg">
+            <div class="flex items-start gap-2.5">
+                <i class="fa-solid fa-circle-exclamation text-red-400 mt-0.5"></i>
+                <span id="message-text">エラーメッセージ</span>
+            </div>
+            <button onclick="hideMessage()" class="text-red-300 hover:text-white">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- ステップ1: カメラ撮影エリア -->
+        <section id="camera-section" class="w-full max-w-lg flex flex-col items-center">
+            <div class="text-center mb-4">
+                <p id="hand-instruction" class="text-sm sm:text-base text-purple-200">
+                    <span class="font-bold text-mystic-gold">「左手」</span>の手のひら（親指が右）を枠に合わせてください
+                </p>
+                <p class="text-xs text-purple-300/70 mt-1">
+                    明るい場所でカメラに近づけると、シワまで鮮明に読み取れます
+                </p>
+            </div>
+
+            <!-- カメラビューポート枠 -->
+            <div class="relative w-full aspect-[3/4] max-h-[520px] bg-mystic-900 rounded-2xl overflow-hidden border-2 border-mystic-gold/40 gold-glow flex items-center justify-center">
+                
+                <!-- ライブカメラ映像（PC/インカメラ基本のため鏡像表示） -->
+                <video id="video-preview" autoplay playsinline muted class="hidden w-full h-full object-cover mirror-video"></video>
+
+                <!-- デモモード用Canvas -->
+                <canvas id="preview-canvas" class="hidden w-full h-full object-cover"></canvas>
+
+                <!-- 初期プレースホルダー（カメラ起動前） -->
+                <div id="camera-placeholder" class="flex flex-col items-center justify-center p-6 text-center z-10">
+                    <div class="w-20 h-20 rounded-full bg-mystic-800/80 border border-mystic-gold/30 flex items-center justify-center text-mystic-gold mb-4 shadow-inner">
+                        <i class="fa-solid fa-camera text-3xl"></i>
+                    </div>
+                    <h2 class="font-serif text-lg sm:text-xl font-bold text-mystic-goldLight mb-2">
+                        手のひらをかざして自動鑑定
+                    </h2>
+                    <p class="text-xs sm:text-sm text-purple-200/80 mb-6 max-w-xs leading-relaxed">
+                        5本の指を大きく広げてガイド枠に合わせると、静止を検知して自動で撮影・鑑定します。
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-3 w-full max-w-xs">
+                        <button onclick="startCamera()" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-mystic-goldDark via-mystic-gold to-mystic-goldDark text-mystic-950 font-bold text-sm shadow-lg hover:brightness-110 transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-video"></i> カメラを起動
+                        </button>
+                        <button onclick="startDemoMode()" class="flex-1 py-3 px-4 rounded-xl bg-mystic-800 hover:bg-mystic-700 text-mystic-goldLight border border-mystic-gold/30 font-medium text-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> サンプルで試す
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 手のひらガイド枠（SVGオーバーレイ：5本指を大きく広げた手形） -->
+                <div id="palm-guide-overlay" class="absolute inset-0 pointer-events-none flex flex-col items-center justify-center p-3 hidden">
+                    <!-- スキャンアニメーションライン（解析中のみ表示） -->
+                    <div id="scan-line" class="hidden absolute left-4 right-4 h-0.5 bg-gradient-to-r from-transparent via-mystic-gold to-transparent shadow-[0_0_15px_#d4af37] animate-scan z-20"></div>
+
+                    <!-- 自動撮影ステータスバッジ -->
+                    <div id="auto-capture-status" class="absolute top-3 left-3 px-3 py-1.5 rounded-full bg-mystic-950/85 border border-mystic-gold/40 text-xs text-mystic-goldLight flex items-center gap-2 backdrop-blur-sm z-20 transition-all">
+                        <span id="auto-status-dot" class="w-2 h-2 rounded-full bg-purple-400 animate-pulse"></span>
+                        <span id="auto-status-text">枠内に大きく手を広げてください</span>
+                    </div>
+
+                    <!-- カウントダウンリング（静止検知時に表示） -->
+                    <div id="countdown-overlay" class="hidden absolute inset-0 flex items-center justify-center z-30">
+                        <div class="w-24 h-24 rounded-full bg-mystic-950/80 border-2 border-mystic-gold flex flex-col items-center justify-center shadow-[0_0_30px_rgba(212,175,55,0.6)]">
+                            <span id="countdown-number" class="font-serif text-4xl font-bold text-mystic-gold">2</span>
+                            <span class="text-[10px] text-mystic-goldLight tracking-wider">そのまま静止</span>
+                        </div>
+                    </div>
+
+                    <!-- 5本指を大きく広げた手のひら輪郭と主要3線 SVG（画面全体に大きく表示：ベース形状＝親指が左側＝右手） -->
+                    <svg id="palm-svg" viewBox="0 0 340 380" class="w-full h-full max-w-[94%] max-h-[94%] opacity-85 transition-all duration-300">
+                        <defs>
+                            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+                                <feGaussianBlur stdDeviation="3" result="blur" />
+                                <feComposite in="SourceGraphic" in2="blur" operator="over" />
+                            </filter>
+                        </defs>
+                        
+                        <!-- 5本指を大きくパーに広げた手形（ベース：左に親指＝右手） -->
+                        <path id="palm-outline-path" d="M 118 355 
+                                 L 112 292 
+                                 C 85 275, 42 248, 22 222 
+                                 C 12 208, 26 192, 42 204 
+                                 L 96 238 
+                                 L 72 118 
+                                 C 68 98, 92 94, 97 114 
+                                 L 124 202 
+                                 L 132 76 
+                                 C 133 55, 159 55, 160 76 
+                                 L 164 196 
+                                 L 194 86 
+                                 C 199 66, 224 72, 219 92 
+                                 L 198 205 
+                                 L 246 124 
+                                 C 256 106, 278 118, 268 136 
+                                 L 224 235 
+                                 C 226 275, 216 315, 206 355 Z" 
+                              fill="rgba(212, 175, 55, 0.06)" 
+                              stroke="#d4af37" 
+                              stroke-width="2.5" 
+                              stroke-dasharray="6 4"
+                              filter="url(#glow)" />
+
+                        <!-- 感情線（小指の下から人差し指方面へ） -->
+                        <path d="M 218 228 Q 172 226 124 206" 
+                              fill="none" stroke="#f472b6" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                        <text x="172" y="216" fill="#f472b6" font-size="10" font-family="sans-serif" opacity="0.95">感情線</text>
+
+                        <!-- 頭脳線（人差し指と親指の間から小指方面へ） -->
+                        <path d="M 104 238 Q 158 245 208 262" 
+                              fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                        <text x="155" y="241" fill="#60a5fa" font-size="10" font-family="sans-serif" opacity="0.95">頭脳線</text>
+
+                        <!-- 生命線（人差し指と親指の間から手首へ弧を描く） -->
+                        <path d="M 104 238 Q 148 275 138 335" 
+                              fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" opacity="0.85" />
+                        <text x="108" y="302" fill="#34d399" font-size="10" font-family="sans-serif" opacity="0.95">生命線</text>
+                    </svg>
+                </div>
+
+                <!-- カメラ切り替えボタン（必要時のみ外側カメラへ切替可能） -->
+                <button id="btn-switch-camera" onclick="switchCamera()" title="カメラ切替" class="hidden absolute top-3 right-3 px-3 py-1.5 rounded-full bg-mystic-950/80 border border-mystic-gold/50 text-mystic-goldLight hover:bg-mystic-800 flex items-center gap-1.5 text-xs font-medium backdrop-blur-sm transition z-20 shadow-lg">
+                    <i class="fa-solid fa-camera-rotate"></i>
+                    <span id="camera-mode-label">内側カメラ</span>
+                </button>
+
+                <!-- デモモードバッジ -->
+                <div id="demo-badge" class="hidden absolute top-12 left-3 px-3 py-1 rounded-full bg-purple-900/80 border border-purple-400/40 text-purple-200 text-xs font-medium backdrop-blur-sm z-20">
+                    <i class="fa-solid fa-flask mr-1"></i>サンプル手相モード
+                </div>
+            </div>
+
+            <!-- アクションボタンエリア（手動撮影＆自動撮影トグル） -->
+            <div id="capture-controls" class="hidden w-full mt-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-mystic-900/80 border border-mystic-gold/25 text-xs">
+                    <span class="text-purple-200 flex items-center gap-2">
+                        <i class="fa-solid fa-hand-pointer text-mystic-gold"></i>
+                        ガイド枠に手を合わせると自動撮影
+                    </span>
+                    <button id="btn-toggle-auto" onclick="toggleAutoCapture()" class="px-3 py-1 rounded-full bg-mystic-gold text-mystic-950 font-bold transition">
+                        自動撮影 ON
+                    </button>
+                </div>
+                <button id="btn-capture" onclick="captureAndAnalyze()" class="w-full py-3.5 px-6 rounded-xl bg-gradient-to-r from-mystic-goldDark via-mystic-gold to-mystic-goldDark text-mystic-950 font-serif font-bold text-base shadow-[0_0_20px_rgba(212,175,55,0.35)] hover:brightness-110 active:scale-[0.99] transition flex items-center justify-center gap-2.5">
+                    <i class="fa-solid fa-camera"></i> 今すぐ手動で撮影する
+                </button>
+            </div>
+        </section>
+
+        <!-- ローディング表示（AI解析中） -->
+        <section id="loading-section" class="hidden w-full max-w-lg py-12 flex flex-col items-center text-center animate-fade-in">
+            <div class="relative w-24 h-24 mb-6">
+                <div class="absolute inset-0 rounded-full border-4 border-mystic-800"></div>
+                <div class="absolute inset-0 rounded-full border-4 border-t-mystic-gold border-r-mystic-gold/50 border-b-transparent border-l-transparent animate-spin"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-mystic-gold">
+                    <i class="fa-solid fa-sparkles text-2xl animate-pulse"></i>
+                </div>
+            </div>
+            <h3 class="font-serif text-xl text-mystic-goldLight mb-2">星の導きと掌の線を読み解いています...</h3>
+            <p class="text-sm text-purple-300/80 max-w-xs">
+                AI鑑定士があなたの生命線・頭脳線・感情線の微細な流れを分析しています。少々お待ちください。
+            </p>
+        </section>
+
+        <!-- ステップ2: 占い結果表示エリア -->
+        <section id="result-section" class="hidden w-full max-w-2xl flex flex-col gap-6 animate-fade-in">
+            
+            <!-- 結果ヘッダー＆キャプチャサムネイル -->
+            <div class="bg-mystic-900/90 border border-mystic-gold/40 rounded-2xl p-5 sm:p-6 shadow-xl backdrop-blur-md flex flex-col sm:flex-row items-center gap-5">
+                <div class="relative w-28 h-36 sm:w-32 sm:h-40 rounded-xl overflow-hidden border border-mystic-gold/50 shrink-0 shadow-lg">
+                    <img id="captured-thumbnail" src="" alt="撮影した手相" class="w-full h-full object-cover">
+                    <div id="result-hand-badge" class="absolute bottom-0 inset-x-0 bg-mystic-950/80 text-mystic-gold text-[11px] font-bold text-center py-1">
+                        左手（先天運）
+                    </div>
+                </div>
+                <div class="flex-1 text-center sm:text-left">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-mystic-gold/15 border border-mystic-gold/30 text-mystic-gold text-xs font-medium mb-2">
+                        <i class="fa-solid fa-star"></i> <span id="result-engine-badge">鑑定完了</span>
+                    </div>
+                    <h2 id="result-catchphrase" class="font-serif text-xl sm:text-2xl font-bold text-mystic-goldLight leading-snug mb-2">
+                        <!-- AIが生成するキャッチコピー -->
+                    </h2>
+                    <p id="result-overall" class="text-sm text-purple-100/90 leading-relaxed">
+                        <!-- 総合運 -->
+                    </p>
+                </div>
+            </div>
+
+            <!-- 主要3線の詳細カード -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- 生命線 -->
+                <div class="bg-mystic-900/80 border border-emerald-500/30 rounded-2xl p-5 shadow-lg flex flex-col">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                            <i class="fa-solid fa-heart-pulse"></i>
+                        </span>
+                        <div>
+                            <h3 class="font-serif font-bold text-emerald-300 text-base">生命線</h3>
+                            <p class="text-[10px] text-emerald-400/70">健康・バイタリティ</p>
+                        </div>
+                    </div>
+                    <p id="result-life" class="text-sm text-slate-200 leading-relaxed flex-grow">
+                        <!-- 生命線の結果 -->
+                    </p>
+                </div>
+
+                <!-- 頭脳線 -->
+                <div class="bg-mystic-900/80 border border-blue-500/30 rounded-2xl p-5 shadow-lg flex flex-col">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-blue-500/20 text-blue-400 flex items-center justify-center">
+                            <i class="fa-solid fa-brain"></i>
+                        </span>
+                        <div>
+                            <h3 class="font-serif font-bold text-blue-300 text-base">頭脳線</h3>
+                            <p class="text-[10px] text-blue-400/70">才能・思考・仕事運</p>
+                        </div>
+                    </div>
+                    <p id="result-head" class="text-sm text-slate-200 leading-relaxed flex-grow">
+                        <!-- 頭脳線の結果 -->
+                    </p>
+                </div>
+
+                <!-- 感情線 -->
+                <div class="bg-mystic-900/80 border border-pink-500/30 rounded-2xl p-5 shadow-lg flex flex-col">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-pink-500/20 text-pink-400 flex items-center justify-center">
+                            <i class="fa-solid fa-heart"></i>
+                        </span>
+                        <div>
+                            <h3 class="font-serif font-bold text-pink-300 text-base">感情線</h3>
+                            <p class="text-[10px] text-pink-400/70">恋愛・対人・感受性</p>
+                        </div>
+                    </div>
+                    <p id="result-heart" class="text-sm text-slate-200 leading-relaxed flex-grow">
+                        <!-- 感情線の結果 -->
+                    </p>
+                </div>
+            </div>
+
+            <!-- 追加運勢カード：金運（財運線）＆ 結婚運（結婚線） -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- 金運（財運線） -->
+                <div class="bg-mystic-900/80 border border-amber-400/35 rounded-2xl p-5 shadow-lg flex flex-col">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-amber-400/20 text-amber-300 flex items-center justify-center">
+                            <i class="fa-solid fa-coins"></i>
+                        </span>
+                        <div>
+                            <h3 class="font-serif font-bold text-amber-300 text-base">金運・財運線</h3>
+                            <p class="text-[10px] text-amber-400/70">財力・商才・資産形成</p>
+                        </div>
+                    </div>
+                    <p id="result-money" class="text-sm text-slate-200 leading-relaxed flex-grow">
+                        <!-- 金運の結果 -->
+                    </p>
+                </div>
+
+                <!-- 結婚運（結婚線） -->
+                <div class="bg-mystic-900/80 border border-rose-400/35 rounded-2xl p-5 shadow-lg flex flex-col">
+                    <div class="flex items-center gap-2.5 mb-3">
+                        <span class="w-8 h-8 rounded-lg bg-rose-400/20 text-rose-300 flex items-center justify-center">
+                            <i class="fa-solid fa-ring"></i>
+                        </span>
+                        <div>
+                            <h3 class="font-serif font-bold text-rose-300 text-base">結婚運・結婚線</h3>
+                            <p class="text-[10px] text-rose-400/70">パートナーシップ・良縁</p>
+                        </div>
+                    </div>
+                    <p id="result-marriage" class="text-sm text-slate-200 leading-relaxed flex-grow">
+                        <!-- 結婚運の結果 -->
+                    </p>
+                </div>
+            </div>
+
+            <!-- ラッキーアドバイス -->
+            <div class="bg-gradient-to-r from-mystic-800/90 via-mystic-900/90 to-mystic-800/90 border border-mystic-gold/50 rounded-2xl p-5 sm:p-6 shadow-xl relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 text-mystic-gold/10 text-8xl pointer-events-none">
+                    <i class="fa-solid fa-compass"></i>
+                </div>
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
+                    <div>
+                        <h3 class="font-serif font-bold text-mystic-gold text-base flex items-center gap-2 mb-1.5">
+                            <i class="fa-solid fa-key"></i> 開運・ラッキーアドバイス
+                        </h3>
+                        <p id="result-advice" class="text-sm text-mystic-goldLight/95 leading-relaxed">
+                            <!-- アドバイス -->
+                        </p>
+                    </div>
+                    <div class="shrink-0 bg-mystic-950/70 border border-mystic-gold/30 rounded-xl px-4 py-2.5 text-center">
+                        <span class="block text-[10px] text-purple-300">ラッキーカラー / アイテム</span>
+                        <span id="result-lucky-item" class="font-serif font-bold text-sm text-mystic-gold">
+                            <!-- ラッキーアイテム -->
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- シェア・保存・もう一度占うボタン -->
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2 pb-6">
+                <button id="btn-copy-result" onclick="copyResultText()" class="w-full sm:w-auto py-3 px-6 rounded-xl bg-mystic-900 hover:bg-mystic-800 text-purple-100 border border-mystic-gold/30 font-medium text-sm transition flex items-center justify-center gap-2 shadow">
+                    <i class="fa-regular fa-copy text-mystic-gold"></i> <span>結果をコピー</span>
+                </button>
+                <button onclick="downloadResultCard()" class="w-full sm:w-auto py-3 px-6 rounded-xl bg-gradient-to-r from-mystic-goldDark via-mystic-gold to-mystic-goldDark text-mystic-950 font-bold text-sm hover:brightness-110 transition flex items-center justify-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-download"></i> 鑑定カード画像を保存
+                </button>
+                <button onclick="resetApp()" class="w-full sm:w-auto py-3 px-6 rounded-xl bg-mystic-800 hover:bg-mystic-700 text-mystic-goldLight border border-mystic-gold/40 font-medium text-sm transition flex items-center justify-center gap-2 shadow">
+                    <i class="fa-solid fa-rotate-left"></i> 別の手相を占う
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- フッター -->
+    <footer class="w-full py-4 px-4 border-t border-mystic-gold/10 text-center text-xs text-purple-400/60">
+        <p>※撮影された画像はAIによる手相解析のみに使用され、サーバーに保存されることはありません。</p>
+    </footer>
+
+    <!-- アプリケーションロジック -->
+    <script>
+        // --- 状態管理変数 ---
+        let currentHand = 'left'; // 'left' または 'right'
+        let stream = null;
+        let facingMode = 'user'; // PCベース・スマホ内側カメラを基本にする
+        let isDemoMode = false;
+        let isMirrored = true;
+
+        // 自動撮影（ハンズフリー検知）用変数
+        let isAutoCaptureEnabled = true;
+        let autoDetectTimer = null;
+        let prevCenterRatio = null;
+        let stableFrames = 0;
+        let missFrames = 0;
+        let isAnalyzing = false;
+        let latestResultData = null;
+        let backgroundFrame = null; // カメラ起動時の背景（手がない状態）を記憶
+
+        // --- 背景差分＋手のひら輪郭・指の隙間・掌紋シワによる高精度「手のひら」検知 ---
+        function evaluatePalmShape(canvas, refBackground = null) {
+            const w = 120;
+            const h = 160;
+            const c = document.createElement('canvas');
+            c.width = w;
+            c.height = h;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(canvas, 0, 0, w, h);
+            const data = ctx.getImageData(0, 0, w, h).data;
+
+            let palmSkinCount = 0;      // 掌エリアの肌色ピクセル数
+            let palmTotalCount = 0;
+            let foregroundCount = 0;    // 背景から新しく現れたピクセル数
+            let borderSkinCount = 0;    // 画面端の肌色ピクセル数
+            let borderTotalCount = 0;
+
+            const gray = new Float32Array(w * h);
+            const skinMask = new Uint8Array(w * h);
+
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const idx = (y * w + x) * 4;
+                    const p = y * w + x;
+                    const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                    gray[p] = 0.299 * r + 0.587 * g + 0.114 * b;
+
+                    // 人間の肌色判定（YCbCr色空間＋RGB比率による厳密判定：壁や木目を除外）
+                    const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+                    const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+                    const isSkin = (
+                        r > 60 && g > 35 && b > 20 &&
+                        r > g && r > b &&
+                        Math.abs(r - g) > 10 &&
+                        cr >= 133 && cr <= 178 &&
+                        cb >= 75 && cb <= 128
+                    );
+
+                    // 背景フレームがある場合は「新しくカメラの前に差し出された物体か」をチェック
+                    let isForeground = true;
+                    if (refBackground && refBackground.length === data.length) {
+                        const diffR = Math.abs(r - refBackground[idx]);
+                        const diffG = Math.abs(g - refBackground[idx + 1]);
+                        const diffB = Math.abs(b - refBackground[idx + 2]);
+                        isForeground = (diffR + diffG + diffB) > 42;
+                    }
+
+                    const activePalmPixel = isSkin && isForeground;
+                    skinMask[p] = activePalmPixel ? 1 : 0;
+
+                    // 掌の中央コア領域（x: 32..88, y: 65..135）
+                    if (x >= 32 && x < 88 && y >= 65 && y < 135) {
+                        palmTotalCount++;
+                        if (isSkin) palmSkinCount++;
+                        if (activePalmPixel) foregroundCount++;
+                    }
+
+                    // 画面の外周フレーム（壁や天井が肌色っぽくないかチェック）
+                    if (x < 6 || x >= w - 6 || y < 6) {
+                        borderTotalCount++;
+                        if (isSkin) borderSkinCount++;
+                    }
+                }
+            }
+
+            const palmSkinRatio = palmSkinCount / palmTotalCount;
+            const fgRatio = foregroundCount / palmTotalCount;
+            const borderRatio = borderSkinCount / borderTotalCount;
+
+            // 1. 手が差し出されていない場合（背景のみ）は即ブロック
+            if (refBackground && fgRatio < 0.28) {
+                return { valid: false, centerRatio: palmSkinRatio, reason: "枠内に手のひらをかざしてください。" };
+            }
+
+            // 2. 掌の面積が足りない、または画面全体が肌色（顔アップ・壁）の場合はブロック
+            if (palmSkinRatio < 0.34 || borderRatio > 0.55) {
+                return { valid: false, centerRatio: palmSkinRatio, reason: "枠の中央に手のひら全体を入れてください。" };
+            }
+
+            // 3. 上部エリア（指の領域 y: 28..62）で「指と指の隙間（0と1の切り替わり）」をカウント
+            // 手のひらを広げると横方向に「指(1)→隙間(0)→指(1)→隙間(0)→指(1)」と複数回切り替わる
+            let fingerTransitions = 0;
+            let fingerRowsChecked = 0;
+            for (let y = 32; y <= 58; y += 6) {
+                let transitions = 0;
+                let prev = 0;
+                for (let x = 18; x < w - 18; x++) {
+                    const cur = skinMask[y * w + x];
+                    if (cur !== prev) {
+                        transitions++;
+                        prev = cur;
+                    }
+                }
+                if (transitions >= 4) fingerTransitions++; // 少なくとも2本以上の指の分離がある行
+                fingerRowsChecked++;
+            }
+
+            if (fingerTransitions < 2) {
+                return { valid: false, centerRatio: palmSkinRatio, reason: "5本の指をパーに大きく広げて映してください。" };
+            }
+
+            // 4. 【手のひら vs 手の甲 厳格判別：輪郭の影を除外した「掌の真芯」での三大線実測】
+            // 手の甲のフチや指の股の影を線と誤認しないよう、上下左右6pxすべてが肌色（皮膚の内部）であるピクセルのみを検査対象にする
+            const creaseMap = new Uint8Array(w * h);
+            let upperZoneCrease = 0; // 感情線ゾーン (y: 68..86)
+            let midZoneCrease = 0;   // 頭脳線ゾーン (y: 87..106)
+            let lowerZoneCrease = 0; // 生命線ゾーン (y: 107..126)
+            let pureInteriorSkin = 0;
+
+            for (let y = 68; y < 126; y++) {
+                for (let x = 36; x < 84; x++) {
+                    const p = y * w + x;
+                    // 上下左右6px以内がすべて肌色（＝手の輪郭のフチではない純粋な皮膚の内部）かチェック
+                    if (!skinMask[p] || !skinMask[p - 6] || !skinMask[p + 6] || !skinMask[p - w * 6] || !skinMask[p + w * 6]) {
+                        continue;
+                    }
+                    pureInteriorSkin++;
+
+                    const centerLum = gray[p];
+
+                    // 局所的な周囲平均（半径4pxの皮膚の明るさ）との差分で照明の緩やかな丸み（手の甲の陰影）を除去
+                    const localMean = (
+                        gray[p - w * 4] + gray[p + w * 4] +
+                        gray[p - 4] + gray[p + 4] +
+                        gray[p - w * 3 - 3] + gray[p - w * 3 + 3] +
+                        gray[p + w * 3 - 3] + gray[p + w * 3 + 3]
+                    ) / 8;
+
+                    // 両岸（±2px）に挟まれた幅1〜3pxの鋭い溝かチェック
+                    const topBank = (gray[p - w * 2] + gray[p - w * 2 - 1] + gray[p - w * 2 + 1]) / 3;
+                    const botBank = (gray[p + w * 2] + gray[p + w * 2 - 1] + gray[p + w * 2 + 1]) / 3;
+                    const hTrench = Math.min(topBank - centerLum, botBank - centerLum);
+
+                    const leftBank = (gray[p - 2] + gray[p - 2 - w] + gray[p - 2 + w]) / 3;
+                    const rightBank = (gray[p + 2] + gray[p + 2 - w] + gray[p + 2 + w]) / 3;
+                    const vTrench = Math.min(leftBank - centerLum, rightBank - centerLum);
+
+                    const d1Trench = Math.min(gray[p - w * 2 - 2] - centerLum, gray[p + w * 2 + 2] - centerLum);
+                    const d2Trench = Math.min(gray[p - w * 2 + 2] - centerLum, gray[p + w * 2 - 2] - centerLum);
+
+                    const trenchDepth = Math.max(hTrench, vTrench, d1Trench, d2Trench);
+                    const contrastDrop = localMean - centerLum;
+
+                    // 「鋭い溝」かつ「周囲の皮膚より暗い」本物の手相のシワを抽出（照明環境に柔軟な閾値）
+                    if (trenchDepth > 2.6 && contrastDrop > 2.4) {
+                        creaseMap[p] = 1;
+                        if (y <= 86) upperZoneCrease++;
+                        else if (y <= 106) midZoneCrease++;
+                        else lowerZoneCrease++;
+                    }
+                }
+            }
+
+            // 抽出したシワが「連続した長い線」を形成しているか連結成分（BFS）で計測
+            const visited = new Uint8Array(w * h);
+            let majorLinesCount = 0; // 三大線クラスの長さ（8px以上連続）を持つ線の本数
+            let totalCreasePixels = upperZoneCrease + midZoneCrease + lowerZoneCrease;
+            const detectedLinePaths = []; // 検出した実際の線座標を保存（結果画面での可視化用）
+
+            for (let y = 68; y < 126; y++) {
+                for (let x = 36; x < 84; x++) {
+                    const startP = y * w + x;
+                    if (creaseMap[startP] && !visited[startP]) {
+                        let queue = [startP];
+                        visited[startP] = 1;
+                        let minX = x, maxX = x, minY = y, maxY = y;
+                        let points = [];
+
+                        while (queue.length > 0) {
+                            const curr = queue.pop();
+                            const cx = curr % w;
+                            const cy = (curr / w) | 0;
+                            points.push({ x: cx / w, y: cy / h });
+                            if (cx < minX) minX = cx;
+                            if (cx > maxX) maxX = cx;
+                            if (cy < minY) minY = cy;
+                            if (cy > maxY) maxY = cy;
+
+                            for (let dy = -1; dy <= 1; dy++) {
+                                for (let dx = -1; dx <= 1; dx++) {
+                                    if (dx === 0 && dy === 0) continue;
+                                    const nx = cx + dx;
+                                    const ny = cy + dy;
+                                    if (nx >= 36 && nx < 84 && ny >= 68 && ny < 126) {
+                                        const np = ny * w + nx;
+                                        if (creaseMap[np] && !visited[np]) {
+                                            visited[np] = 1;
+                                            queue.push(np);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        const span = Math.hypot(maxX - minX, maxY - minY);
+                        if (span >= 8 && points.length >= 8) {
+                            majorLinesCount++;
+                            detectedLinePaths.push(points);
+                        } else if (span >= 5 && points.length >= 5) {
+                            detectedLinePaths.push(points);
+                        }
+                    }
+                }
+            }
+
+            // 4.5 【手の甲ブロックと手のひら許容の最適バランス】
+            // 連続する長い線が2本未満、または掌全体のシワ総量が極端に少ない（ツルツルな手の甲）場合のみブロック
+            const activeZones = (upperZoneCrease >= 2 ? 1 : 0) + (midZoneCrease >= 2 ? 1 : 0) + (lowerZoneCrease >= 2 ? 1 : 0);
+            if (pureInteriorSkin < 320 || majorLinesCount < 2 || totalCreasePixels < 18 || activeZones < 2) {
+                return {
+                    valid: false,
+                    centerRatio: palmSkinRatio,
+                    reason: "手の甲が映っているか、手相の線が薄いです。手のひらを明るく映してください。"
+                };
+            }
+
+            // 5. 【右手 vs 左手 判別（ガイド枠の親指ポケット位置との直接一致チェック）】
+            // 画面表示上：
+            // ・「左手」＝親指が右側（x: 78..116, y: 74..122）に突き出し、4本指は左寄り
+            // ・「右手」＝親指が左側（x: 4..42, y: 74..122）に突き出し、4本指は右寄り
+            let leftThumbPocket = 0;
+            let rightThumbPocket = 0;
+            let thumbPocketTotal = 0;
+            let leftUpperFingers = 0;
+            let rightUpperFingers = 0;
+
+            for (let y = 74; y <= 122; y++) {
+                for (let x = 6; x < 40; x++) {
+                    thumbPocketTotal++;
+                    if (skinMask[y * w + x]) leftThumbPocket++;
+                }
+                for (let x = 80; x < 114; x++) {
+                    if (skinMask[y * w + x]) rightThumbPocket++;
+                }
+            }
+
+            for (let y = 24; y <= 62; y++) {
+                for (let x = 22; x < 60; x++) {
+                    if (skinMask[y * w + x]) leftUpperFingers++;
+                }
+                for (let x = 60; x < 98; x++) {
+                    if (skinMask[y * w + x]) rightUpperFingers++;
+                }
+            }
+
+            const leftThumbRatio = leftThumbPocket / thumbPocketTotal;
+            const rightThumbRatio = rightThumbPocket / thumbPocketTotal;
+            // プラスなら「親指が右（左手）」、マイナスなら「親指が左（右手）」
+            const thumbDiff = (rightThumbPocket - leftThumbPocket) + (leftUpperFingers - rightUpperFingers) * 0.4;
+
+            if (currentHand === 'left') {
+                // 左手選択時：明らかに反対の手（右手）である場合のみブロック
+                if (rightThumbRatio < 0.08 || thumbDiff < 15) {
+                    return {
+                        valid: false,
+                        centerRatio: palmSkinRatio,
+                        reason: "「右手」か親指の位置がずれています。左手の親指を右側の枠に合わせてください。"
+                    };
+                }
+            } else {
+                // 右手選択時：明らかに反対の手（左手）である場合のみブロック
+                if (leftThumbRatio < 0.08 || thumbDiff > -15) {
+                    return {
+                        valid: false,
+                        centerRatio: palmSkinRatio,
+                        reason: "「左手」か親指の位置がずれています。右手の親指を左側の枠に合わせてください。"
+                    };
+                }
+            }
+
+            return { valid: true, centerRatio: palmSkinRatio, detectedLines: detectedLinePaths };
+        }
+
+        // --- Gemini APIキー設定モーダル制御 ---
+        function toggleApiModal() {
+            const modal = document.getElementById('api-modal');
+            const input = document.getElementById('api-key-input');
+            if (modal.classList.contains('hidden')) {
+                input.value = localStorage.getItem('gemini_palm_api_key') || '';
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('api-key-input').value.trim();
+            if (val) {
+                localStorage.setItem('gemini_palm_api_key', val);
+            } else {
+                localStorage.removeItem('gemini_palm_api_key');
+            }
+            updateApiKeyBadge();
+            toggleApiModal();
+        }
+
+        function clearApiKey() {
+            document.getElementById('api-key-input').value = '';
+            localStorage.removeItem('gemini_palm_api_key');
+            updateApiKeyBadge();
+            toggleApiModal();
+        }
+
+        function updateApiKeyBadge() {
+            const hasKey = !!(localStorage.getItem('gemini_palm_api_key') || '').trim();
+            const dot = document.getElementById('api-status-dot');
+            if (hasKey) {
+                dot.classList.remove('hidden');
+            } else {
+                dot.classList.add('hidden');
+            }
+        }
+
+        // --- DOM要素の取得 ---
+        const videoEl = document.getElementById('video-preview');
+        const canvasEl = document.getElementById('preview-canvas');
+        const placeholderEl = document.getElementById('camera-placeholder');
+        const guideOverlayEl = document.getElementById('palm-guide-overlay');
+        const palmSvgEl = document.getElementById('palm-svg');
+        const palmOutlinePathEl = document.getElementById('palm-outline-path');
+        const captureControlsEl = document.getElementById('capture-controls');
+        const btnSwitchCamera = document.getElementById('btn-switch-camera');
+        const demoBadgeEl = document.getElementById('demo-badge');
+        const scanLineEl = document.getElementById('scan-line');
+
+        const cameraSection = document.getElementById('camera-section');
+        const loadingSection = document.getElementById('loading-section');
+        const resultSection = document.getElementById('result-section');
+
+        // --- メッセージ表示制御（alertの代替） ---
+        function showMessage(text) {
+            const box = document.getElementById('message-box');
+            const msgText = document.getElementById('message-text');
+            msgText.textContent = text;
+            box.classList.remove('hidden');
+        }
+
+        function hideMessage() {
+            document.getElementById('message-box').classList.add('hidden');
+        }
+
+        // --- 右手・左手の切り替え ---
+        function setHand(hand) {
+            currentHand = hand;
+            const btnLeft = document.getElementById('btn-left-hand');
+            const btnRight = document.getElementById('btn-right-hand');
+            const instruction = document.getElementById('hand-instruction');
+
+            if (hand === 'left') {
+                btnLeft.className = "px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 bg-mystic-gold text-mystic-950 shadow";
+                btnRight.className = "px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 text-purple-200 hover:text-white";
+                instruction.innerHTML = `<span class="font-bold text-mystic-gold">「左手」</span>の5本指を大きく広げて（親指が右）枠に合わせてください`;
+            } else {
+                btnRight.className = "px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 bg-mystic-gold text-mystic-950 shadow";
+                btnLeft.className = "px-3 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-all duration-300 text-purple-200 hover:text-white";
+                instruction.innerHTML = `<span class="font-bold text-mystic-gold">「右手」</span>の5本指を大きく広げて（親指が左）枠に合わせてください`;
+            }
+
+            updatePalmGuideOrientation();
+            resetAutoDetectState();
+
+            // デモモード中の場合はサンプル手相も再描画
+            if (isDemoMode) {
+                drawSamplePalmOnCanvas();
+            }
+        }
+
+        // --- ガイド枠の向き更新（右手＝親指が左、左手＝親指が右） ---
+        function updatePalmGuideOrientation() {
+            if (currentHand === 'right') {
+                palmSvgEl.style.transform = "scaleX(1)";
+                palmSvgEl.querySelectorAll('text').forEach(t => {
+                    t.removeAttribute('transform');
+                });
+            } else {
+                palmSvgEl.style.transform = "scaleX(-1)";
+                palmSvgEl.querySelectorAll('text').forEach(t => {
+                    const x = parseFloat(t.getAttribute('x'));
+                    t.setAttribute('transform', `translate(${x * 2 + 28}, 0) scale(-1, 1)`);
+                });
+            }
+        }
+
+        // --- 自動撮影のON/OFF切り替え ---
+        function toggleAutoCapture() {
+            isAutoCaptureEnabled = !isAutoCaptureEnabled;
+            const btn = document.getElementById('btn-toggle-auto');
+            const statusBox = document.getElementById('auto-capture-status');
+
+            if (isAutoCaptureEnabled) {
+                btn.textContent = "自動撮影 ON";
+                btn.className = "px-3 py-1 rounded-full bg-mystic-gold text-mystic-950 font-bold transition";
+                statusBox.classList.remove('hidden');
+                resetAutoDetectState();
+                startAutoDetectionLoop();
+            } else {
+                btn.textContent = "自動撮影 OFF";
+                btn.className = "px-3 py-1 rounded-full bg-mystic-800 text-purple-300 border border-purple-500/40 font-medium transition";
+                statusBox.classList.add('hidden');
+                stopAutoDetectionLoop();
+            }
+        }
+
+        function resetAutoDetectState() {
+            stableFrames = 0;
+            missFrames = 0;
+            prevCenterRatio = null;
+            document.getElementById('countdown-overlay').classList.add('hidden');
+            palmOutlinePathEl.setAttribute('stroke', '#d4af37');
+            palmOutlinePathEl.setAttribute('fill', 'rgba(212, 175, 55, 0.06)');
+        }
+
+        // --- 現在の背景フレーム（手がかざされる前の状態）をキャプチャ ---
+        function captureBackgroundReference() {
+            if (!videoEl.videoWidth) return;
+            const bgCanvas = document.createElement('canvas');
+            bgCanvas.width = 120;
+            bgCanvas.height = 160;
+            const bCtx = bgCanvas.getContext('2d');
+            if (isMirrored) {
+                bCtx.translate(bgCanvas.width, 0);
+                bCtx.scale(-1, 1);
+            }
+            bCtx.drawImage(videoEl, 0, 0, bgCanvas.width, bgCanvas.height);
+            backgroundFrame = bCtx.getImageData(0, 0, bgCanvas.width, bgCanvas.height).data;
+        }
+
+        // --- ガイド枠内の手のひら検知＆自動撮影ループ（背景差分＋指分離＋掌紋認識） ---
+        function startAutoDetectionLoop() {
+            stopAutoDetectionLoop();
+            if (!isAutoCaptureEnabled || isDemoMode) return;
+
+            // ループ開始時に背景（まだ手が映っていない状態）を記憶
+            captureBackgroundReference();
+
+            const detectCanvas = document.createElement('canvas');
+            detectCanvas.width = 160;
+            detectCanvas.height = 213;
+            const dCtx = detectCanvas.getContext('2d', { willReadFrequently: true });
+
+            autoDetectTimer = setInterval(() => {
+                if (!isAutoCaptureEnabled || isAnalyzing || isDemoMode || !videoEl.videoWidth) return;
+
+                if (!backgroundFrame) {
+                    captureBackgroundReference();
+                }
+
+                dCtx.save();
+                dCtx.clearRect(0, 0, detectCanvas.width, detectCanvas.height);
+                if (isMirrored) {
+                    dCtx.translate(detectCanvas.width, 0);
+                    dCtx.scale(-1, 1);
+                }
+                dCtx.drawImage(videoEl, 0, 0, detectCanvas.width, detectCanvas.height);
+                dCtx.restore();
+
+                const statusDot = document.getElementById('auto-status-dot');
+                const statusText = document.getElementById('auto-status-text');
+                const countdownOverlay = document.getElementById('countdown-overlay');
+                const countdownNum = document.getElementById('countdown-number');
+
+                const check = evaluatePalmShape(detectCanvas, backgroundFrame);
+
+                if (check.valid) {
+                    missFrames = 0;
+
+                    palmOutlinePathEl.setAttribute('stroke', '#34d399');
+                    palmOutlinePathEl.setAttribute('fill', 'rgba(52, 211, 153, 0.12)');
+
+                    // 手の面積変化が小さければ「静止している」と判定
+                    const diffRatio = (prevCenterRatio !== null) ? Math.abs(check.centerRatio - prevCenterRatio) : 0;
+                    prevCenterRatio = check.centerRatio;
+
+                    if (diffRatio < 0.06) {
+                        stableFrames++;
+                        const handName = currentHand === 'left' ? '左手' : '右手';
+                        statusDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+                        statusText.textContent = `「${handName}」の手のひらを認識！そのまま静止...`;
+
+                        if (stableFrames >= 2) {
+                            countdownOverlay.classList.remove('hidden');
+                            const remaining = Math.max(1, Math.ceil((6 - stableFrames) / 2));
+                            countdownNum.textContent = remaining;
+                        }
+
+                        if (stableFrames >= 6) {
+                            stopAutoDetectionLoop();
+                            countdownOverlay.classList.add('hidden');
+                            captureAndAnalyze();
+                        }
+                    } else {
+                        stableFrames = Math.max(1, stableFrames - 1);
+                        statusDot.className = "w-2 h-2 rounded-full bg-amber-400";
+                        statusText.textContent = "手が動いています。そのまま止めてください";
+                    }
+                } else {
+                    missFrames++;
+                    if (missFrames >= 3) {
+                        stableFrames = 0;
+                        prevCenterRatio = null;
+                        countdownOverlay.classList.add('hidden');
+                        palmOutlinePathEl.setAttribute('stroke', '#d4af37');
+                        palmOutlinePathEl.setAttribute('fill', 'rgba(212, 175, 55, 0.06)');
+                        statusDot.className = "w-2 h-2 rounded-full bg-purple-400 animate-pulse";
+                        statusText.textContent = check.reason;
+                    }
+                }
+            }, 220);
+        }
+
+        function stopAutoDetectionLoop() {
+            if (autoDetectTimer) {
+                clearInterval(autoDetectTimer);
+                autoDetectTimer = null;
+            }
+        }
+
+        // --- Webカメラの起動（PC/スマホ内側カメラを基本） ---
+        async function startCamera() {
+            hideMessage();
+            isDemoMode = false;
+            demoBadgeEl.classList.add('hidden');
+            stopAutoDetectionLoop();
+
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+
+            try {
+                const constraints = {
+                    video: {
+                        facingMode: { ideal: facingMode },
+                        width: { ideal: 1280 },
+                        height: { ideal: 960 }
+                    },
+                    audio: false
+                };
+
+                stream = await navigator.mediaDevices.getUserMedia(constraints);
+                videoEl.srcObject = stream;
+                await videoEl.play();
+
+                const cameraLabelEl = document.getElementById('camera-mode-label');
+
+                if (facingMode === 'user') {
+                    videoEl.classList.add('mirror-video');
+                    isMirrored = true;
+                    cameraLabelEl.textContent = '内側カメラ';
+                } else {
+                    videoEl.classList.remove('mirror-video');
+                    isMirrored = false;
+                    cameraLabelEl.textContent = '外側カメラ';
+                }
+
+                updatePalmGuideOrientation();
+
+                // UIの表示切り替え
+                placeholderEl.classList.add('hidden');
+                canvasEl.classList.add('hidden');
+                videoEl.classList.remove('hidden');
+                guideOverlayEl.classList.remove('hidden');
+                captureControlsEl.classList.remove('hidden');
+                btnSwitchCamera.classList.remove('hidden');
+
+                if (isAutoCaptureEnabled) {
+                    document.getElementById('auto-capture-status').classList.remove('hidden');
+                    resetAutoDetectState();
+                    startAutoDetectionLoop();
+                }
+
+            } catch (err) {
+                console.warn("カメラアクセスエラー:", err);
+                showMessage("カメラを起動できませんでした（権限が拒否されたか、カメラが見つかりません）。「サンプルで試す」ボタンからデモ体験が可能です。");
+            }
+        }
+
+        // --- カメラの前後切り替え ---
+        function switchCamera() {
+            facingMode = (facingMode === 'user') ? 'environment' : 'user';
+            startCamera();
+        }
+
+        // --- サンプル画像（デモモード）の起動 ---
+        function startDemoMode() {
+            hideMessage();
+            isDemoMode = true;
+            isMirrored = false;
+            stopAutoDetectionLoop();
+
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+                stream = null;
+            }
+
+            updatePalmGuideOrientation();
+
+            placeholderEl.classList.add('hidden');
+            videoEl.classList.add('hidden');
+            btnSwitchCamera.classList.add('hidden');
+            document.getElementById('auto-capture-status').classList.add('hidden');
+            
+            canvasEl.classList.remove('hidden');
+            guideOverlayEl.classList.remove('hidden');
+            captureControlsEl.classList.remove('hidden');
+            demoBadgeEl.classList.remove('hidden');
+
+            drawSamplePalmOnCanvas();
+        }
+
+        // --- Canvasに5本指を大きく広げたサンプル手相イラストを描画 ---
+        function drawSamplePalmOnCanvas() {
+            canvasEl.width = 600;
+            canvasEl.height = 800;
+            const ctx = canvasEl.getContext('2d');
+
+            const bgGrad = ctx.createRadialGradient(300, 400, 50, 300, 400, 500);
+            bgGrad.addColorStop(0, '#2e1a47');
+            bgGrad.addColorStop(1, '#12091c');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, 600, 800);
+
+            ctx.save();
+            // 左手(left)の時は左右反転して親指を右にする
+            if (currentHand === 'left') {
+                ctx.translate(600, 0);
+                ctx.scale(-1, 1);
+            }
+
+            const skinGrad = ctx.createLinearGradient(120, 150, 480, 720);
+            skinGrad.addColorStop(0, '#f3cbb2');
+            skinGrad.addColorStop(0.5, '#e5b396');
+            skinGrad.addColorStop(1, '#c99375');
+
+            ctx.fillStyle = skinGrad;
+            ctx.shadowColor = 'rgba(0,0,0,0.5)';
+            ctx.shadowBlur = 25;
+
+            // 5本指を大きく広げた手形パス
+            ctx.beginPath();
+            ctx.moveTo(208, 745);
+            ctx.lineTo(198, 615);
+            ctx.bezierCurveTo(150, 580, 74, 522, 38, 468);
+            ctx.bezierCurveTo(22, 438, 46, 404, 74, 430);
+            ctx.lineTo(170, 500);
+            ctx.lineTo(127, 248);
+            ctx.bezierCurveTo(120, 206, 162, 198, 171, 240);
+            ctx.lineTo(218, 425);
+            ctx.lineTo(233, 160);
+            ctx.bezierCurveTo(235, 116, 280, 116, 282, 160);
+            ctx.lineTo(289, 412);
+            ctx.lineTo(342, 180);
+            ctx.bezierCurveTo(351, 138, 395, 150, 386, 192);
+            ctx.lineTo(349, 430);
+            ctx.lineTo(434, 260);
+            ctx.bezierCurveTo(451, 222, 490, 248, 472, 285);
+            ctx.lineTo(395, 492);
+            ctx.bezierCurveTo(398, 575, 380, 660, 362, 745);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.shadowBlur = 0;
+            ctx.lineCap = 'round';
+
+            // 感情線
+            ctx.strokeStyle = 'rgba(135, 78, 56, 0.72)';
+            ctx.lineWidth = 4.5;
+            ctx.beginPath();
+            ctx.moveTo(385, 478);
+            ctx.quadraticCurveTo(305, 472, 218, 432);
+            ctx.stroke();
+
+            // 頭脳線
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(184, 500);
+            ctx.quadraticCurveTo(280, 515, 368, 550);
+            ctx.stroke();
+
+            // 生命線
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(184, 500);
+            ctx.quadraticCurveTo(260, 580, 242, 705);
+            ctx.stroke();
+
+            // 運命線（縦の補助線）
+            ctx.strokeStyle = 'rgba(135, 78, 56, 0.45)';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(285, 700);
+            ctx.lineTo(295, 480);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // --- 撮影して解析を実行 ---
+        async function captureAndAnalyze() {
+            if (isAnalyzing) return;
+            isAnalyzing = true;
+            hideMessage();
+            stopAutoDetectionLoop();
+
+            // 1. 静止画のキャプチャ（プレビュー枠と同じ3:4比率で中央クロップし、トレース位置と完全一致させる）
+            const captureCanvas = document.createElement('canvas');
+            const ctx = captureCanvas.getContext('2d');
+            const maxDim = 768;
+
+            if (isDemoMode) {
+                captureCanvas.width = canvasEl.width;
+                captureCanvas.height = canvasEl.height;
+                ctx.drawImage(canvasEl, 0, 0);
+            } else {
+                const vw = videoEl.videoWidth || 640;
+                const vh = videoEl.videoHeight || 480;
+                // プレビュー枠（aspect-[3/4]）と同じ比率で中央を切り抜く
+                const targetAspect = 3 / 4;
+                const videoAspect = vw / vh;
+                let sx = 0, sy = 0, sWidth = vw, sHeight = vh;
+                if (videoAspect > targetAspect) {
+                    sWidth = vh * targetAspect;
+                    sx = (vw - sWidth) / 2;
+                } else {
+                    sHeight = vw / targetAspect;
+                    sy = (vh - sHeight) / 2;
+                }
+
+                const scale = Math.min(1, maxDim / Math.max(sWidth, sHeight));
+                captureCanvas.width = Math.round(sWidth * scale);
+                captureCanvas.height = Math.round(sHeight * scale);
+                
+                // インカメラ（鏡像）の場合は見た目通りの向きでキャプチャ
+                if (isMirrored) {
+                    ctx.translate(captureCanvas.width, 0);
+                    ctx.scale(-1, 1);
+                }
+                ctx.drawImage(videoEl, sx, sy, sWidth, sHeight, 0, 0, captureCanvas.width, captureCanvas.height);
+            }
+
+            const fullDataUrl = captureCanvas.toDataURL('image/jpeg', 0.85);
+            const base64Image = fullDataUrl.split(',')[1];
+
+            // サムネイルにセット
+            document.getElementById('captured-thumbnail').src = fullDataUrl;
+            document.getElementById('result-hand-badge').textContent = currentHand === 'left' ? '左手（先天運）' : '右手（後天運）';
+
+            // 2. ローディング画面へ切り替え
+            scanLineEl.classList.add('hidden');
+            cameraSection.classList.add('hidden');
+            loadingSection.classList.remove('hidden');
+
+            // 3. 解析の実行（内蔵掌紋画像解析エンジン＋APIキーがある場合はGemini AI）
+            try {
+                let readingResult = null;
+                let usedGemini = false;
+                const userApiKey = localStorage.getItem('gemini_palm_api_key') || '';
+
+                if (userApiKey.trim()) {
+                    try {
+                        readingResult = await callGeminiPalmReading(base64Image, currentHand, userApiKey.trim());
+                        usedGemini = true;
+                    } catch (apiErr) {
+                        console.warn("Gemini API呼び出しに失敗したため、内蔵解析エンジンへ切り替えます:", apiErr.message);
+                    }
+                }
+
+                // プレビュー環境（APIキーなし）またはAPI制限時は、撮影した実際の画像をピクセル解析して鑑定
+                if (!readingResult) {
+                    // デモモード以外では、手のひらであることを厳格チェック（手動撮影時も異物・手なしをブロック）
+                    let detectedLinesForOverlay = [];
+                    if (!isDemoMode) {
+                        const check = evaluatePalmShape(captureCanvas, backgroundFrame);
+
+                        if (!check.valid) {
+                            isAnalyzing = false;
+                            loadingSection.classList.add('hidden');
+                            cameraSection.classList.remove('hidden');
+                            showMessage(`手のひら以外のものは占えません。（${check.reason}）`);
+                            if (isAutoCaptureEnabled) {
+                                resetAutoDetectState();
+                                startAutoDetectionLoop();
+                            }
+                            return;
+                        }
+                        detectedLinesForOverlay = check.detectedLines || [];
+                    }
+
+                    await new Promise(r => setTimeout(r, 700)); // 鑑定演出のウェイト
+                    readingResult = await analyzePalmLocallyFromImage(fullDataUrl, currentHand);
+                    readingResult._detectedLines = detectedLinesForOverlay;
+                }
+                
+                if (readingResult.isPalmDetected === false) {
+                    isAnalyzing = false;
+                    loadingSection.classList.add('hidden');
+                    cameraSection.classList.remove('hidden');
+                    showMessage(readingResult.notDetectedReason || "手のひらがうまく認識できませんでした。明るい場所で、ガイド枠に合わせて手のひら全体を映してください。");
+                    if (isAutoCaptureEnabled && !isDemoMode) {
+                        resetAutoDetectState();
+                        startAutoDetectionLoop();
+                    }
+                    return;
+                }
+
+                isAnalyzing = false;
+                readingResult._usedGemini = usedGemini;
+                displayResult(readingResult);
+            } catch (error) {
+                console.error("鑑定エラー:", error);
+                isAnalyzing = false;
+                loadingSection.classList.add('hidden');
+                cameraSection.classList.remove('hidden');
+                showMessage(`手相の読み取り中にエラーが発生しました（${error.message || '解析エラー'}）。もう一度お試しください。`);
+                if (isAutoCaptureEnabled && !isDemoMode) {
+                    resetAutoDetectState();
+                    startAutoDetectionLoop();
+                }
+            }
+        }
+
+        // --- 内蔵・掌紋画像解析エンジン（撮影画像の明暗・シワの濃さ・方向性をCanvasで実測して鑑定） ---
+        function analyzePalmLocallyFromImage(dataUrl, handSide) {
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.onload = () => {
+                    const w = 160;
+                    const h = 200;
+                    const c = document.createElement('canvas');
+                    c.width = w;
+                    c.height = h;
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(img, 0, 0, w, h);
+
+                    const imgData = ctx.getImageData(0, 0, w, h).data;
+                    const gray = new Float32Array(w * h);
+
+                    let skinCount = 0;
+                    let totalCenter = 0;
+                    let brightnessSum = 0;
+
+                    // 掌の中央領域（x: 40..120, y: 55..155）の輝度・肌色分布を解析
+                    for (let y = 0; y < h; y++) {
+                        for (let x = 0; x < w; x++) {
+                            const idx = (y * w + x) * 4;
+                            const r = imgData[idx];
+                            const g = imgData[idx + 1];
+                            const b = imgData[idx + 2];
+                            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+                            gray[y * w + x] = lum;
+
+                            if (x >= 40 && x < 120 && y >= 55 && y < 155) {
+                                totalCenter++;
+                                brightnessSum += lum;
+                                if (r > 65 && g > 35 && b > 20 && r >= g && r > b) {
+                                    skinCount++;
+                                }
+                            }
+                        }
+                    }
+
+                    const skinRatio = skinCount / totalCenter;
+                    const avgBrightness = brightnessSum / totalCenter;
+
+                    // 手のひらが写っていない場合（極端に暗い、または肌色領域がほぼない）
+                    if (!isDemoMode && (avgBrightness < 35 || skinRatio < 0.22)) {
+                        resolve({
+                            isPalmDetected: false,
+                            notDetectedReason: "手のひらの輪郭やシワがうまく読み取れませんでした。明るい場所で、5本指を大きく広げてガイド枠に近づけてみてください。"
+                        });
+                        return;
+                    }
+
+                    // 掌の領域ごとのエッジ強度（シワの深さ・細かさ）を計測
+                    let upperCrease = 0;      // 感情線・結婚線エリア
+                    let midCrease = 0;        // 頭脳線エリア
+                    let lowerCrease = 0;      // 生命線エリア
+                    let pinkySideCrease = 0;  // 小指側（財運線・結婚線エリア）
+                    let thumbSideCrease = 0;  // 親指側（金星丘・生命力エリア）
+                    let fineLineCount = 0;    // 細かな支線の数
+                    let deepLineCount = 0;    // くっきり深い主線の数
+                    let featureHash = 0;
+
+                    for (let y = 65; y < 145; y++) {
+                        for (let x = 48; x < 112; x++) {
+                            const i = y * w + x;
+                            // 縦横＋斜めの輝度勾配（シワの溝を多角的に検出）
+                            const dx = Math.abs(gray[i + 1] - gray[i - 1]);
+                            const dy = Math.abs(gray[i + w] - gray[i - w]);
+                            const dDiag = Math.abs(gray[i + w + 1] - gray[i - w - 1]);
+                            const edge = dx + dy + dDiag * 0.5;
+
+                            if (edge > 16) {
+                                if (edge > 42) deepLineCount++;
+                                else fineLineCount++;
+
+                                if (y < 92) upperCrease += edge;
+                                else if (y < 118) midCrease += edge;
+                                else lowerCrease += edge;
+
+                                // 小指側と親指側の判定
+                                const isPinkyZone = (handSide === 'left') ? (x < 76) : (x > 84);
+                                const isThumbZone = (handSide === 'left') ? (x > 86) : (x < 74);
+
+                                if (isPinkyZone && y < 118) {
+                                    pinkySideCrease += edge;
+                                }
+                                if (isThumbZone && y >= 95) {
+                                    thumbSideCrease += edge;
+                                }
+                                featureHash = ((featureHash << 5) - featureHash + Math.round(edge * (x + y))) | 0;
+                            }
+                        }
+                    }
+
+                    const absHash = Math.abs(featureHash);
+                    const isLeft = handSide === 'left';
+                    const handTitle = isLeft ? '生まれ持った本質' : '現在の運気と行動力';
+
+                    // キャッチコピー（54種類）
+                    const catchphrases = [
+                        "直感と知性が美しく調和する、大器晩成の開拓者",
+                        "周囲を温かく照らし、確かな信頼で未来を拓く太陽の相",
+                        "鋭い洞察力と粘り強さを兼ね備えた、孤高のクリエイター",
+                        "豊かな感受性と行動力でチャンスを掴み取る幸運の持ち主",
+                        "穏やかな包容力の奥に、揺るぎない情熱を秘めた賢者の相",
+                        "逆境すら追い風に変える、不屈の精神と突破力の持ち主",
+                        "繊細な気配りと大胆な決断力で人を導く天性のリーダー相",
+                        "独自の美意識と独創性で新しい時代を切り拓く革新者の相",
+                        "誠実な努力が大きな実りとなって返ってくる王道の繁栄相",
+                        "人と人とのご縁を結び、思いがけない幸運を呼び込む招福の相",
+                        "冷静な分析力と熱い探究心で真理に迫る知性のスペシャリスト",
+                        "自由な発想と軽やかな行動力で世界を広げる冒険家の相",
+                        "深い愛情と共感力で周囲に安心感を与える癒やしの守護者",
+                        "ピンチのときほど底力を発揮する、強運と勝負強さの持ち主",
+                        "細部へのこだわりと職人肌気質で信頼を勝ち取る匠の相",
+                        "時代の流れをいち早く察知する、鋭敏なアンテナを持つ先駆者",
+                        "穏やかな微笑みの裏に強い信念を宿す、芯の通った実力者",
+                        "多彩な才能が絶妙なバランスで開花するマルチプレイヤーの相",
+                        "天性の愛嬌とフットワークの軽さで道を切り拓く幸運の風雲児",
+                        "静かな闘志を燃やし、狙った目標を確実に射止める戦略家の相",
+                        "常識の枠を超えたアイデアで周囲を驚かせる天才肌の表現者",
+                        "どんな環境でもしなやかに根を張り花を咲かせる不死鳥の相",
+                        "人の隠れた長所を引き出し、チームを成功へ導く名プロデューサー",
+                        "澄み切った直感力で霧の中の正解を見抜く千里眼の持ち主",
+                        "日々の小さな積み重ねを黄金の結晶に変える錬金術師の相",
+                        "華やかな存在感と謙虚な心遣いを併せ持つ魅惑のカリスマ",
+                        "論理の剣と共感の盾を使いこなす、調和と秩序の調停者",
+                        "未知の世界へ飛び込む勇気が最大の武器となる開拓者の相",
+                        "深い知恵とユーモアで周囲の心を解きほぐす賢明な導き手",
+                        "ピンときた瞬間の行動力が奇跡のような展開を呼ぶ強運の星",
+                        "一途な情熱と徹底したこだわりで頂点を極める求道者の相",
+                        "柔らかな物腰の中に鋼のような意志を秘めた静かなる覇者",
+                        "言葉と表現の力で人の心を動かし、新たな流れを作る発信者",
+                        "困ったときに必ず救いの手が差し伸べられる天恵の愛され相",
+                        "複雑な物事をシンプルに解き明かす明晰な頭脳の持ち主",
+                        "豊かな想像力でまだ見ぬ未来を現実に描き出すビジョナリー",
+                        "誠実さと義理堅さで一生モノの仲間と財産を築く大樹の相",
+                        "変化の波を軽やかに乗りこなし、常に進化し続ける変革者",
+                        "細やかな観察眼で小さなチャンスを大きな成功へ育てる名匠",
+                        "陽だまりのような温かさで周囲の運気まで引き上げる福の神相",
+                        "大胆な挑戦心と緻密な計画性を両立させるハイブリッド型実力者",
+                        "美しいものや本物を見抜く審美眼に優れた洗練のアーティスト",
+                        "逆風の中でも笑顔を絶やさず道を切り開く不撓不屈のチャレンジャー",
+                        "直感のひらめきを即座に形にするスピード感あふれる実行者",
+                        "深い思慮と寛大な心で多くの人から頼られる精神的支柱の相",
+                        "好奇心の翼を広げ、年齢を重ねるほど輝きを増す永遠の青春相",
+                        "緻密な計算と大胆な直感が交差する、ここ一番の勝負師の相",
+                        "優しさと強さの黄金比を持ち、愛と豊かさを引き寄せる幸運体質",
+                        "既存のルールに縛られず、自分だけの王道を歩む自由人の相",
+                        "ひとつひとつの縁を丁寧に紡ぎ、大きな幸運の網を広げる結び手",
+                        "高い理想を掲げながらも足元を固めて進む堅実なる夢追い人",
+                        "鋭いセンスと柔軟な対応力でどんな舞台でも主役になる華の相",
+                        "静寂の中で真理を掴み、確かな一歩で未来を変える思索家の相",
+                        "溢れるエネルギーと前向きな言葉で奇跡を現実にする言霊の持ち主"
+                    ];
+
+                    // 総合運（30種類）
+                    const overallTemplates = [
+                        `${handTitle}を表す掌全体に、バランスの取れた美しい気の流れが刻まれています。主要な三線が互いに補い合うように伸びており、自分のペースを大切にしながら着実に理想を現実へと変えていく力強い運勢を示しています。`,
+                        `手のひらの肉付きとシワの深さから、非常にエネルギッシュで前向きな${handTitle}が読み取れます。変化を恐れずに一歩踏み出すことで、思いがけない良縁や新しいステージへの扉が次々と開かれていくでしょう。`,
+                        `きめ細やかな支線と芯の通った主線が共存しており、繊細な気配りと大胆な決断力を併せ持つ${handTitle}が表れています。これまでの経験が糧となり、これからさらに大きな実りを迎える時期に入っています。`,
+                        `掌の中央に向かってエネルギーが力強く集まっており、目標を定めたときの集中力と実現力が際立つ${handTitle}です。周囲からの協力や引き立てにも恵まれやすく、公私ともに充実した展開が期待できます。`,
+                        `しなやかで伸びやかな線の流れから、環境の変化に柔軟に対応できる適応力と知恵を備えた${handTitle}がうかがえます。直感を信じて選んだ道が、結果として最良のルートへと繋がっていく強運の持ち主です。`,
+                        `ひとつひとつの線が迷いなく刻まれており、自分の軸をしっかりと持った誠実な${handTitle}が表れています。派手さよりも確かな実績を積み上げることで、揺るぎない地位と信頼を手にする相です。`,
+                        `掌全体に瑞々しい活気が満ちており、新しいアイデアや人との出会いが次々と舞い込む発展的な${handTitle}です。好奇心の赴くままに行動範囲を広げることで、眠っていた才能が大きく花開きます。`,
+                        `穏やかな曲線と鋭い直線が絶妙に組み合わさっており、理性と感情のバランス感覚に優れた${handTitle}を示しています。人間関係の調整役としても重宝され、あなたを中心に良い流れが生まれていきます。`,
+                        `手のひらの丘の盛り上がりと線の勢いから、ここ一番での勝負強さと底力を秘めた${handTitle}が読み取れます。今はまだ準備段階に思えることも、やがて大きな飛躍の土台となっていくでしょう。`,
+                        `細やかな気遣いができる優しさと、納得いくまでやり抜く粘り強さが同居する${handTitle}です。自分では当たり前と思っている習慣や特技が、周囲から高く評価される転機が近づいています。`,
+                        `掌の中央を貫く強いエネルギーラインの気配があり、自分の信念を貫くことで大きな成果を手にする${handTitle}です。迷いを捨てて得意分野に一点集中すると、驚くほどのスピードで物事が進展します。`,
+                        `指の付け根のふくらみと線の調和が素晴らしく、人望とチャンスの両方を自然に引き寄せる${handTitle}が表れています。周囲とのコラボレーションやチームでの活動にこそ、最大の幸運が宿っています。`,
+                        `繊細なアンテナとタフな精神力を兼ね備えた、非常に現代的でしなやかな${handTitle}です。情報収集力と直感の冴えが抜群なので、「これだ」と感じた直感を信じて行動すると大吉です。`,
+                        `掌の下部から上部へと力強く立ち上がる気の流れが見られ、時間の経過とともに運気が右肩上がりに上昇する${handTitle}です。過去の努力が美しい花を咲かせるタイミングがすぐそこまで来ています。`,
+                        `穏やかで品のある線の並びから、知性と優しさに満ちた成熟した${handTitle}が読み取れます。焦らず丁寧に対話を重ねることで、長期的に信頼できる素晴らしいパートナーや仲間と結ばれるでしょう。`,
+                        `力強い主線に複数のサポート線が寄り添っており、困ったときには必ず助けが入る守護の強い${handTitle}です。自分の夢や目標を言葉にして周囲に伝えることで、強力な支援者が現れます。`,
+                        `独創性と行動力のバランスが際立っており、他の人が思いつかない切り口で突破口を開く${handTitle}を示しています。既存のやり方にこだわらず、自分らしいスタイルを貫くほど運気が開けます。`,
+                        `掌全体に温かみのある血色と弾力が感じられ、生命力と愛情運が同時に高まっている${handTitle}です。心から楽しいと思えることに時間を注ぐことで、仕事運や金運まで連鎖的に上昇していきます。`,
+                        `鋭い集中力と広い視野を併せ持つ、非常に知的な${handTitle}が刻まれています。複雑な状況を冷静に整理し、最適な一手を選び取る力が冴えわたっているため、重要な決断にも最適な時期です。`,
+                        `伸びやかな線と細かな幸運のサインが散りばめられており、日常の中に小さな奇跡や嬉しいサプライズが起きやすい${handTitle}です。フットワーク軽く新しい場所へ出かけることで運気がさらに加速します。`,
+                        `深い思考力と実践力が美しく結びついた、プロフェッショナル気質の${handTitle}です。ひとつのテーマを深く掘り下げることで、周囲から一目置かれる唯一無二のポジションを確立できます。`,
+                        `周囲の空気を明るく和ませる天性の魅力と、いざというときの決断力を秘めた${handTitle}です。人との交流の場に顔を出すことで、人生を変えるような刺激的な出会いがもたらされるでしょう。`,
+                        `しっかりとした骨格と力強い線の刻みから、逆境を跳ね返して大成する底力を持った${handTitle}がうかがえます。多少の遠回りに見える経験も、すべてがあなたの魅力と説得力を高める財産になります。`,
+                        `感性の豊かさと現実的なバランス感覚が共存しており、夢を夢で終わらせず形にする力を持った${handTitle}です。小さな一歩を今日踏み出すことで、想像以上の未来へと繋がっていきます。`,
+                        `掌の隅々まで生き生きとした気の流れが行き渡っており、心身のエネルギーが最高潮に近づいている${handTitle}です。新しい学びや挑戦を始めるなら、まさに今が絶好のスタートラインです。`,
+                        `誠実な人柄と高い美意識が線に表れており、質の高いご縁や本物の価値あるものに恵まれる${handTitle}を示しています。妥協せずに本当に納得できる選択を続けることで、運気の格が一段と上がります。`,
+                        `柔軟な発想力と粘り強い実行力がタッグを組んだ、非常に頼もしい${handTitle}です。最初は小さなアイデアでも、コツコツと育て上げることで多くの人に喜ばれる大きな成果へと成長します。`,
+                        `穏やかな安定感の中に鋭い直感の閃きを秘めた、奥行きのある${handTitle}です。一人の時間を大切にして心を整えることで、次に進むべき道が驚くほどクリアに見えてくるでしょう。`,
+                        `人と人との架け橋になることで自身の運気も大きく飛躍する、社交性と共感力に優れた${handTitle}です。感謝の気持ちを循環させることで、思いがけない豊かさと幸運が舞い込みます。`,
+                        `強い意志の力と天性の強運が重なり合う、非常にドラマチックな${handTitle}が刻まれています。自分の可能性に制限をかけず、少し高めの目標を掲げることで眠っていた底力が一気に目覚めます。`
+                    ];
+
+                    // 生命線（24種類）
+                    const lifeReadingsPool = [
+                        "生命線が力強く張り出し、手首に向かって深く刻まれています。体力・精神力ともに充実しており、多少の困難も跳ね返す抜群の回復力とバイタリティを備えています。",
+                        "穏やかで美しい弧を描く生命線です。無理をせず自分のリズムを整えることで本来の力を最大限に発揮でき、長く安定した健康運と充実した日々を歩めます。",
+                        "親指の付け根（金星丘）を大きく囲むように伸びる生命線です。愛情や生命エネルギーが豊かで、周囲の人にも元気を与えるエネルギッシュな体質を示しています。",
+                        "途中からさらに勢いを増して伸びる生命線の気配があります。年齢や経験を重ねるごとに運気と体力が充実していく、典型的な大器晩成型のバイタリティです。",
+                        "細やかな支線を伴いながらしなやかに伸びる生命線です。環境の変化に敏感な分、早めの休息や気分転換を取り入れることで、驚くほどの持久力を発揮します。",
+                        "まっすぐ力強い意志を感じさせる生命線です。目標に向かって一直線に突き進む行動力があり、ハードなスケジュールも持ち前の集中力で乗り切れます。",
+                        "手首の近くまで途切れなく続く安定した生命線です。生活習慣や日々のルーティンを大切にすることで、心身ともに健やかな状態を長く維持できる相です。",
+                        "内側からじんわりと力が湧き上がるような調和の取れた生命線です。自分の好きなことや趣味に没頭する時間を持つことで、生命エネルギーが一気に活性化します。",
+                        "生命線の内側に寄り添うサポート線（二重生命線）の気配が見られます。通常の2倍のスタミナと強運を備えており、忙しい時期ほど底力を発揮するタフな相です。",
+                        "生命線から上向きに伸びる希望線・開運線の兆しがあります。自分の努力が報われて新しいステージへ飛び立つタイミングが近づいており、行動力が運気を押し上げます。",
+                        "大きくゆったりとしたカーブを描く包容力のある生命線です。焦らずマイペースを貫くことで心身のバランスが整い、周囲からも頼られる安定した存在感を放ちます。",
+                        "くっきりと鮮明に刻まれた一本筋の生命線です。迷いが少なく、一度決めたことを最後までやり抜く強い精神力と、健康的な生活リズムを作る才能に恵まれています。",
+                        "生命線の先端が二股に分かれる旅行線・飛躍線の傾向が見られます。生まれ育った場所を離れたり、新しい環境へ飛び込んだりすることで運気と活力が大きく開花します。",
+                        "繊細で美しい曲線を描く知性派の生命線です。体力を無理に消耗するよりも、睡眠の質や食事、心地よい空間づくりにこだわることで抜群のパフォーマンスを発揮します。",
+                        "親指の付け根に豊かな弾力があり、生命線が生き生きと輝いています。好奇心と行動意欲に溢れており、新しい趣味やスポーツを始めるとさらに運気が上昇します。",
+                        "中盤から後半にかけて線が太く濃くなる頼もしい生命線です。経験を重ねるほどに自分なりの健康法やペース配分を掴み、年々エネルギッシュになっていく相です。",
+                        "生命線と頭脳線がしっかりと結びついて始まる慎重で堅実な相です。石橋を叩いて渡る確かな計画性があり、大きな怪我や無茶を避けて着実に前進できます。",
+                        "生命線と頭脳線の起点が少し離れた、大胆で独立心旺盛な生命線です。自分の直感を信じてスピーディーに行動することで、生き生きとしたエネルギーが湧き上がります。",
+                        "手首の線（手首線）に向かって真っ直ぐ伸びる誠実な生命線です。規則正しい生活と誠実な人間関係が心の安定を生み、内面から健康的な輝きを引き出します。",
+                        "細かな支線が上向きに広がる発展的な生命線です。日々の小さなチャレンジや学びが刺激となり、年齢に関係なく若々しいエネルギーを保ち続けられる相です。",
+                        "深みのある溝が印象的な、粘り強さと忍耐力に優れた生命線です。長期戦やコツコツと積み上げるプロジェクトにおいて、他の人が驚くほどの持続力を発揮します。",
+                        "柔らかいカーブを描きながら掌の中央へと広がる生命線です。人との温かい交流や美味しい食事を楽しむことでエネルギーが充電され、運気全体が活性化します。",
+                        "シャープで無駄のない美しいラインを描く生命線です。集中とリラックスの切り替えが上手で、短い休息でも効率よくエネルギーを回復できる才能を持っています。",
+                        "大地にしっかりと根を張る大樹のような安定感のある生命線です。家族や身近な人との絆を大切にすることで、揺るぎない安心感と強い生命力が養われていきます。"
+                    ];
+
+                    // 頭脳線（24種類）
+                    const headReadingsPool = [
+                        "頭脳線がくっきりと長く伸びており、物事の本質を見抜く論理的思考力と高い集中力を持っています。専門分野や企画・分析などの仕事で独自の才能が花開きます。",
+                        "柔軟でしなやかなカーブを描く頭脳線です。固定観念にとらわれない豊かな発想力と直感に優れており、クリエイティブな活動や人との対話から大きなヒントを得られます。",
+                        "月丘（小指側の下部）に向かって優雅に下がる頭脳線の傾向が見られます。想像力や芸術的センスに恵まれ、企画・デザイン・文章など表現の分野で輝きを放ちます。",
+                        "掌を横切るようにまっすぐ伸びる現実的で明晰な頭脳線です。数字や仕組みを整理する力に長けており、ビジネスや実務の現場で頼りにされる判断力を備えています。",
+                        "生命線と少し離れてスタートする大胆な頭脳線の気配があります。独立心と決断力に優れ、新しいプロジェクトの立ち上げやリーダーシップを発揮する場面で本領を発揮します。",
+                        "先端に向かって繊細な広がりを見せる頭脳線です。一つの視点だけでなく多角的に物事を捉えることができ、異なる分野の知識を掛け合わせて新しい価値を生み出せます。",
+                        "穏やかな傾斜でバランスよく伸びる頭脳線です。常識と独創性のちょうど良いバランス感覚を持っており、どんな職場や環境でもスムーズに実力を発揮できる万能型です。",
+                        "深い思考力と探究心を示す芯の通った頭脳線です。興味を持ったテーマを徹底的に深掘りすることで、他の人には真似できない専門性と信頼を築き上げます。",
+                        "感情線と頭脳線が一直線に繋がる「マスカケ線」に近い強い気配があります。一度狙った目標は決して離さない驚異的な集中力と、時代を切り拓くカリスマ性を秘めています。",
+                        "先端が二股に分かれる「ライター線・表現者の相」の傾向が見られます。論理的な思考と豊かな感性の両方を使いこなし、人に分かりやすく伝える仕事や企画で才能が光ります。",
+                        "コンパクトでシャープに伸びるスピード判断型の頭脳線です。複雑な状況でも瞬時に要点を見抜き、迷わず行動に移せる決断力の早さが最大の武器になります。",
+                        "太陽丘（薬指の下）に向かってわずかに上向く芸術・センス型の頭脳線です。美意識やトレンドを読む感覚に優れており、クリエイティブな発想で周囲を魅了します。",
+                        "水星丘（小指の下）方面へ意識が向かう商才・コミュニケーション型の頭脳線です。相手のニーズを的確に読み取り、交渉やプレゼンで素晴らしい成果を上げる力があります。",
+                        "細やかな支線を伴いながら伸びる知的好奇心旺盛な頭脳線です。常に新しい知識やスキルを吸収する柔軟さがあり、複数の分野を掛け合わせて独自のキャリアを築けます。",
+                        "感情線のすぐ下を並行するように走るクールで冷静な頭脳線です。感情に振り回されず客観的な判断ができるため、トラブル対応やマネジメントで絶大な信頼を得ます。",
+                        "ゆったりとした大きな弧を描くロマンチストかつ戦略家の頭脳線です。壮大なビジョンを描きながらも、それを現実に落とし込むためのステップを丁寧に組み立てられます。",
+                        "くっきりと濃い一本の溝が刻まれた職人気質の頭脳線です。自分の納得いくクオリティを追求する姿勢が評価され、専門家やプロフェッショナルとして高い地位を築きます。",
+                        "途中から角度を変えて伸びる多才な頭脳線の気配があります。人生の転機ごとに新しい才能が開花し、キャリアチェンジや副業などでも見事に花を咲かせる柔軟性を持っています。",
+                        "人差し指の下（木星丘）から勢いよく始まる向上心あふれる頭脳線です。リーダーシップと野心に恵まれ、組織をまとめたり新しい事業を推進したりする力に長けています。",
+                        "穏やかな曲線を描き、人の気持ちを汲み取る優しさに満ちた頭脳線です。相手の立場に立って物事を考えられるため、カウンセリングや教育、接客などの分野でも輝きます。",
+                        "理路整然とした思考プロセスを示すまっすぐな頭脳線です。情報の整理や計画立案が得意で、複雑なプロジェクトをスムーズに進行させる名参謀としての資質があります。",
+                        "月丘の中央へと深く伸びるインスピレーション豊かな頭脳線です。ふとした瞬間のひらめきや夢からのヒントが、現実の課題を解決する画期的なアイデアに繋がります。",
+                        "二本の線が重なるような厚みを持つ二重頭脳線の兆しがあります。通常の2倍の思考エネルギーを持ち、本業と趣味・副業を同時に高いレベルで両立できるマルチな才能です。",
+                        "無駄のない美しいラインを描く洗練された頭脳線です。本質を見極める審美眼とスマートな問題解決能力を備えており、周囲から一目置かれる知的な魅力を放っています。"
+                    ];
+
+                    // 感情線（24種類）
+                    const heartReadingsPool = [
+                        "感情線が人差し指の付け根に向かって深く伸びており、愛情深く誠実な人柄が表れています。大切な人との絆を何よりも重んじ、周囲から深い信頼を集める相です。",
+                        "明るく伸びやかな感情線です。素直で風通しの良いコミュニケーションが得意で、恋愛でも対人関係でも自然体の魅力によって素敵なご縁を引き寄せます。",
+                        "人差し指と中指の間へと美しく入り込む感情線です。気配り上手で相手の気持ちを察する力に長けており、パートナーや友人から「一緒にいると安心する」と慕われます。",
+                        "まっすぐで裏表のない素直な感情線の傾向があります。感情表現がストレートで裏表がないため、誤解されることが少なく、長く続く誠実な人間関係を築けます。",
+                        "細やかな枝分かれが見られる豊かな感情線です。感受性が豊かで共感力が高く、人の喜びも悲しみも自分のことのように受け止められる温かい心の持ち主です。",
+                        "木星丘（人差し指の下）に向かって力強く上昇する感情線です。理想が高く向上心に溢れており、互いに高め合える尊敬できる相手と素晴らしい関係を築きます。",
+                        "穏やかな波のように優しいカーブを描く感情線です。場の空気を和ませる天性のムードメーカー気質があり、あなたの周りには自然と笑顔の人が集まります。",
+                        "情熱と理性のバランスが取れた洗練された感情線です。一時の感情に流されることなく、相手の本質をしっかりと見極めた上で深い信頼関係を育んでいけます。",
+                        "先端が三つに分かれる「アゲマン線・幸運の三叉」の気配が見られます。自分だけでなく関わる相手の運気まで引き上げる素晴らしい愛情エネルギーの持ち主です。",
+                        "中指の付け根に向かってぐっと上昇する一途な感情線です。一度心を開いた相手には深い愛情と忠誠心を注ぎ、揺るぎない信頼関係を築き上げる情熱家です。",
+                        "小指側から人差し指側まで長く伸びる献身的な感情線です。細やかな愛情表現と面倒見の良さで、家族や仲間にとってかけがえのない精神的支柱となります。",
+                        "スッキリと短めに伸びるクールで爽やかな感情線です。ベタベタした関係よりも自立した大人同士の付き合いを好み、心地よい距離感で長く続く友情や恋愛を育みます。",
+                        "感情線の先端が二股に分かれる気配り上手の相です。相手の喜ぶポイントを瞬時に察知するセンスがあり、社交の場でも恋愛でも自然と好感度を勝ち取ります。",
+                        "上向きに弧を描くポジティブで情熱的な感情線です。好きになったことや推し活、恋愛に対して真っ直ぐにエネルギーを注ぎ、その輝きが周囲をも魅了します。",
+                        "感情線と頭脳線の間に神秘十字線の兆しが見られます。直感力と先祖・見えない力からの守護が強く、困ったときに不思議と良いご縁や助けに恵まれる強運の相です。",
+                        "繊細で美しいカーブを描くロマンチストな感情線です。音楽や映画、美しい風景などに深く感動できる豊かな心を持ち、その感性が魅力的な人間性を形作っています。",
+                        "しっかりとした太さで刻まれた頼りがいのある感情線です。感情の浮き沈みが少なく常に穏やかで安定しているため、周囲の人に大きな安心感を与えます。",
+                        "人差し指の下でふんわりと広がる包容力豊かな感情線です。相手の欠点さえも愛おしく受け止められる器の大きさがあり、深い愛に満ちたパートナーシップを築きます。",
+                        "斜め上へと軽やかに駆け上がるユーモアと社交性に富んだ感情線です。初対面の人ともすぐに打ち解ける魅力があり、多彩な人脈から幸運が舞い込みます。",
+                        "落ち着いた水平ラインを描く誠実で理性的な感情線です。約束や礼儀を大切にするため、ビジネスでもプライベートでも「この人なら信頼できる」と高く評価されます。",
+                        "感情線の下部に細かな愛情の支線が集まるモテ線・人気線の傾向です。人懐っこい笑顔と自然な優しさで、年齢や性別を問わず多くの人から愛される才能があります。",
+                        "深く濃い溝が印象的な、一途で情熱的なハートを示す感情線です。大切な人を守るためなら驚くほどの強さを発揮する、頼もしく温かい愛情の持ち主です。",
+                        "軽やかな波線を描く好奇心旺盛でフレンドリーな感情線です。新しい出会いや刺激的な会話を楽しむことで心が満たされ、毎日を生き生きと輝かせることができます。",
+                        "知性と愛情が美しく融合した上品な感情線です。言葉選びが丁寧で相手のプライドを傷つけない優しさを持っており、質の高い人間関係に恵まれます。"
+                    ];
+
+                    // 金運・財運線（24種類）
+                    const moneyReadingsPool = [
+                        "小指の下（水星丘）に向かって縦に伸びる財運線の気配が強く表れています。お金の流れを生み出すセンスと企画力に優れ、知識やスキルを活かして着実に資産を築ける相です。",
+                        "堅実で安定した金運の持ち主です。無駄な出費を抑えつつ、自己投資や人とのご縁にお金を使うことで、後から大きな豊かさとなって巡ってくる好循環を持っています。",
+                        "太陽丘（薬指の下）と水星丘の両方に良い気の流れが見られます。人からの信頼や人気がそのまま収入やチャンスに結びつく、恵まれた金運の持ち主です。",
+                        "自分のアイデアや工夫を収益に変える商才が表れています。副業や新しいスキルの習得など、小さな種まきを始めることで想像以上の実りを得られる相です。",
+                        "大きな波乱が少なく、計画的に財を蓄えていける着実な金運です。長期的な視点での資産形成や、価値あるものを長く大切に使うスタイルと非常に相性が良いでしょう。",
+                        "人脈を通じて思いがけない副収入や好条件の話が舞い込みやすい金運です。日頃から周囲への感謝を言葉にして伝えることで、さらに金運のパイプが太くなります。",
+                        "ピンチのときでも不思議と助けが入る強運な金運の持ち主です。必要なときに必要な分だけしっかり巡ってくるため、過度な心配をせず前向きに挑戦することで道が開けます。",
+                        "専門性や得意分野を磨くことで収入が右肩上がりに伸びていく相です。自分自身の価値を高める学びや道具への投資が、将来何倍にもなって返ってきます。",
+                        "薬指の下に伸びる太陽線と財運線が連動する大吉の兆しがあります。これまでの努力が正当に評価され、昇給やボーナス、臨時収入といった形で実を結ぶ時期が近づいています。",
+                        "コミュニケーション能力や交渉力がそのまま金運に直結する相です。人との会話の中にビジネスや節約、お得な情報のヒントが隠れているので、情報交換を大切にすると吉です。",
+                        "お金を「生きた形」で使う才能に優れた循環型の金運です。自分や周囲が笑顔になる体験や贈り物にお金を使うほど、さらに大きな豊かさが引き寄せられてきます。",
+                        "コツコツと積み上げた信用がやがて大きな財を成す大器晩成型の金運です。派手な勝負よりも、毎月決まった額を積み立てるなどの堅実な方法が驚くほどの安心と富をもたらします。",
+                        "直感的なひらめきやトレンドを読むセンスが金運を呼び込む相です。フリマアプリやクリエイティブ制作、投資など、自分の好きな分野から収益の芽が育ちやすい傾向です。",
+                        "水星丘にふっくらとしたハリがあり、経済的な安定と豊かさを引き寄せる力が備わっています。財布の中を綺麗に整え、レシートを整理する習慣をつけるとさらに金運が活性化します。",
+                        "頭脳線から分岐して小指方面へ向かう「成り上がり・アイデア財運線」の気配があります。自分の知恵と工夫ひとつでゼロから価値を生み出せる頼もしい金運です。",
+                        "周囲からの引き立てや紹介によってワンランク上の収入源に繋がるご縁の金運です。頼まれごとには笑顔で応じることで、巡り巡って大きな報酬となって返ってきます。",
+                        "必要なものを見極める審美眼に優れ、無駄遣いが自然と減っていくスマートな金運です。本当に価値あるものだけを選ぶ姿勢が、結果として豊かな資産を残します。",
+                        "複数の小さな収入源が合わさって大きな流れを作るマルチインカム型の金運です。本業以外の趣味や特技を少しずつ発信していくことで、新しい収入の柱が育ちます。",
+                        "運命線と財運線が美しく交わる「努力開花型」の金運です。今取り組んでいる仕事や勉強が、数年後に想像以上の経済的リターンとなって返ってくる頼もしい相です。",
+                        "勝負運とタイミングの良さに恵まれた金運です。ここぞという場面での決断力があり、懸賞や抽選、ビジネスチャンスなどでも嬉しい引きの強さを発揮します。",
+                        "家族やパートナーと協力することで世帯全体の金運が大きく上昇する相です。お金の目標や夢を身近な人と共有することで、実現のスピードが一気に加速します。",
+                        "言葉や文章、発信力を通じて豊かさを引き寄せる現代的な金運です。SNSやブログ、企画書などで自分の考えを丁寧に伝えることが、思わぬ収入アップに繋がります。",
+                        "質素倹約と大胆な自己投資のメリハリが上手なプロフェッショナルの金運です。普段は堅実に守りつつ、チャンスと見たときには迷わず投資できるセンスを持っています。",
+                        "穏やかで途切れのない安定した金運の気配です。一生を通じて衣食住に困ることなく、心豊かな暮らしを楽しめる温かな財運に守られています。"
+                    ];
+
+                    // 結婚運・結婚線（24種類）
+                    const marriageReadingsPool = [
+                        "感情線と小指の付け根の間に良縁を示す穏やかな気の流れが見られます。価値観を分かち合えるパートナーと深く温かな信頼関係を築き、互いに支え合う理想的な家庭運を持っています。",
+                        "自然体のまま心安らぐパートナーと結ばれる相です。焦らず自分の時間を充実させることで、あなたの魅力を一番理解してくれる相手との素晴らしい出会いが訪れます。",
+                        "誠実で尊敬し合えるパートナーシップを築ける相です。会話や共通の趣味を大切にすることで、年月を重ねるほどに絆と愛情が深まっていく幸せな結婚運です。",
+                        "直感的なフィーリングが合う相手と電撃的に距離が縮まる可能性を秘めています。第一印象で「なぜか話しやすい」と感じる人とのご縁を大切にすると良い展開になります。",
+                        "周囲からの紹介や信頼できるコミュニティを通じて、安心感のある良縁に恵まれる相です。お互いの仕事や夢を応援し合える、対等で自立した関係が築けます。",
+                        "相手の小さな優しさに気づけるあなたの包容力が、最高のパートナーを引き寄せます。無理に背伸びをせず、リラックスした状態で過ごせる相手が運命の鍵を握っています。",
+                        "家庭やプライベートが充実することで、仕事運や全体運まで一気に押し上げられる「あげまん・良縁」の相です。心地よい空間づくりが幸せを呼び込みます。",
+                        "ゆっくりと時間をかけて信頼を育み、揺るぎない絆で結ばれる大器晩成型の良縁相です。これまでの経験すべてが、理想のパートナーと出会うための大切なステップになっています。",
+                        "玉の輿・逆玉の輿の兆しがある華やかな結婚運です。経済的にも精神的にも豊かで頼りがいのあるパートナーと出会い、ワンランク上の充実した人生を共に歩めるでしょう。",
+                        "友人関係や仕事仲間から自然と恋愛・結婚へと発展する「親友のような夫婦」の相です。気取らず冗談を言い合えるフラットな関係が、長く続く幸せの秘訣になります。",
+                        "感情線に向かって上向きに伸びる結婚線の気配があり、お互いを高め合いながら成長できる理想的なパートナーシップを示しています。共通の目標を持つことで絆がさらに強固になります。",
+                        "年の差や育った環境の違いを超えて深く愛し合えるボーダーレスな良縁相です。新しい視点や刺激を与えてくれる相手と結ばれることで、あなたの世界が大きく広がります。",
+                        "一度結ばれたご縁を何十年も大切に育て上げる一途で誠実な結婚運です。穏やかで温かい家庭を築き、家族全員にとって一番安心できる居場所を作り上げることができます。",
+                        "直感とタイミングの良さに恵まれ、トントン拍子に話が進むスピード婚・運命婚のポテンシャルを秘めています。「この人だ」と感じたときの決断力が幸せの扉を開きます。",
+                        "お互いの自由と一人の時間も尊重し合える、洗練された大人の結婚運です。自立した二人だからこそ、一緒に過ごす時間がより深く濃密な愛情に満たされます。",
+                        "旅先や趣味の場、新しい学びのコミュニティなど、普段の生活圏から一歩外に出た場所に運命の出会いが待っています。好奇心を持って行動するほど良縁が近づきます。",
+                        "困ったときに真っ先に支えてくれる「戦友」のような頼もしいパートナーと結ばれる相です。どんな人生の波も二人で力を合わせて笑顔で乗り越えていける強さがあります。",
+                        "愛情表現が豊かで、いつまでも恋人同士のような新鮮さを保てるロマンチックな結婚運です。記念日や日々の「ありがとう」を大切にすることで愛が永遠に続きます。",
+                        "周囲の人々から祝福され、両家の縁や仲間との繋がりも温かく広がる恵まれた結婚運です。多くの人に愛され応援されながら、幸せな家庭を築いていけます。",
+                        "過去の恋愛の学びをすべて糧にして、本当に自分を大切にしてくれる相手を見極める審美眼が冴えわたっています。これから訪れるご縁は安心感と喜びに満ちた本物です。",
+                        "ユーモアと笑顔が絶えない明るい家庭を築く天性のムードメーカー相です。あなたの前向きなエネルギーがパートナーの運気も引き上げ、幸せの好循環が生まれます。",
+                        "静かな信頼と深い安心感で結ばれるソウルメイト的な良縁の気配があります。言葉にしなくても気持ちが通じ合うような、心の奥底で深く繋がれる相手と出会えるでしょう。",
+                        "自分の夢やライフワークを大切にしながら、それを心から応援してくれる理解者と結ばれる相です。妥協せず自分らしく輝くことが、最高のパートナーを引き寄せる鍵です。",
+                        "穏やかで優しい愛情の波が長く続く安定感抜群の結婚運です。日常のささやかな幸せを一緒に喜べるパートナーと出会い、心豊かな人生を歩んでいけます。"
+                    ];
+
+                    // 開運アドバイス（54種類）
+                    const advicesPool = [
+                        "朝一番に深呼吸をして今日やりたいことを一つだけ決めると、持ち前の集中力がさらに高まり幸運を引き寄せます。",
+                        "直感で「面白そう」と感じたことには迷わず挑戦してみてください。新しい場所への外出が運気アップの鍵になります。",
+                        "身の回りの整理整頓や愛用している道具の手入れをすることで、思考がクリアになり良い知らせが舞い込みやすくなります。",
+                        "いつもより少しだけ丁寧に挨拶や感謝の言葉を伝えてみてください。人との温かいやり取りが思いがけないチャンスを運びます。",
+                        "夜はスマホから少し離れて湯船にゆっくり浸かるなど、五感を休める時間を作ると直感力が冴えわたります。",
+                        "ずっと気になっていた本を読んだり新しい知識に触れたりすることで、停滞していた運気が一気に動き出します。",
+                        "お気に入りのカフェや自然の多い公園など、心地よい空間で一人時間を楽しむと素晴らしいアイデアが降りてきます。",
+                        "迷ったときは「ワクワクする方」を選んでみてください。あなたの掌に刻まれた強運が正しい方向へと導いてくれます。",
+                        "靴やバッグなど、外出時に身につけるものを綺麗に磨いておくと、良い場所や素敵なご縁へと自然と運ばれていきます。",
+                        "身近な人に小さなプレゼントや差し入れをすると、巡り巡って大きな幸運となってあなたのもとへ返ってきます。",
+                        "自分の得意なことや過去の成功体験をノートに書き出してみると、自信が湧いて次のステージへの扉が開きます。",
+                        "季節の旬の食材を取り入れた食事を楽しむことで、生命エネルギーが満たされ運気の土台がしっかりと整います。",
+                        "朝の窓を開けて新鮮な空気と太陽の光を浴びることで、掌の気の流れが活性化し一日中良い判断ができるようになります。",
+                        "いつもと違う道を通って帰ったり、入ったことのないお店に入ってみたりすると、嬉しい発見やヒントに出会えます。",
+                        "スマホの不要な写真や連絡先、アプリの通知を整理すると、新しい幸運が入ってくるスペースが自然と生まれます。",
+                        "「ありがとう」「助かったよ」と声に出して伝える回数を増やすことで、周囲からの協力と良縁が一気に集まります。",
+                        "寝る前に今日あった良かったことを3つ思い浮かべる習慣をつけると、潜在意識が幸運を引き寄せる体質へと変わります。",
+                        "手のひらを優しくマッサージして血行を良くすると、手相の線が生き生きと輝き、直感力と行動力が同時に高まります。",
+                        "少し背伸びしたホテルのラウンジや美術館など、上質な空間に足を運ぶことで運気のステージが一段引き上がります。",
+                        "後回しにしていた小さな用事を15分だけ片付けてみると、心のモヤモヤが晴れて大きなチャンスが舞い込みます。",
+                        "お気に入りの音楽を聴きながら散歩をすると、頭脳線と感情線のバランスが整い素晴らしいひらめきが訪れます。",
+                        "自分の夢や目標を信頼できる友人や家族に話してみると、思いがけない情報や紹介という形で道が開けます。",
+                        "水回り（キッチンや洗面所）をピカピカに磨くことで、金運と健康運の流れがスムーズになり邪気が払われます。",
+                        "完璧を目指しすぎず「まずは60点でスタートしよう」と軽やかに動き出すことで、想像以上の成果に繋がります。",
+                        "植物や花を一輪部屋に飾ると、空間の気が浄化されて穏やかな愛情運と癒やしのエネルギーが満ちてきます。",
+                        "懐かしい友人や恩師に短いメッセージを送ってみると、今のあなたに必要な大切なヒントやご縁が戻ってきます。",
+                        "温かいお茶や白湯をゆっくり飲む時間を作ることで、焦りが消えて冷静かつ的確な判断ができるようになります。",
+                        "笑顔で鏡の自分に「今日もいい日になる」と声をかけると、表情が柔らかくなり周囲から愛されるオーラが高まります。",
+                        "新しい文房具やデジタルツールを一つ取り入れると、仕事や学びの効率が上がり新しい才能が開花します。",
+                        "自然の風景や星空を眺める時間を持つことで、小さな悩みが吹き飛び本来の大きな運気の流れに乗ることができます。",
+                        "「私なら大丈夫」と自分自身を一番の味方にしてあげることで、困難を突破する底力が内側から湧き上がってきます。",
+                        "不要になった服や物を感謝して手放すと、今のあなたにふさわしい新しい幸運と豊かさが舞い込んできます。",
+                        "美味しいものを味わって食べ、しっかり睡眠をとるという基本を大切にすることで、強運を受け止める器が広がります。",
+                        "人の良いところを見つけて素直に褒めることで、あなた自身の魅力と人望が倍増し幸運の輪が広がります。",
+                        "直感的に気になった場所やイベントには、スケジュールを調整してでも参加してみると運命的な出会いがあります。",
+                        "深呼吸とともに肩の力を抜いてリラックスすることで、最高のタイミングで最高のチャンスを掴み取れます。",
+                        "財布の中のレシートや使わないカードを整理すると、金運の通り道がスッキリ整い新しい豊かさが舞い込みます。",
+                        "普段選ばない色の服や小物を身につけてみると、眠っていた新しい魅力と出会いの運気が一気に引き出されます。",
+                        "朝コップ一杯のお水をゆっくり飲むことで、体内の気の流れがリセットされ直感力と集中力が研ぎ澄まされます。",
+                        "誰かの成功や幸せを心から一緒に喜ぶことで、同じ波長の大きな幸運があなたの元へも引き寄せられてきます。",
+                        "休日はデジタルデトックスの時間を少し作り、読書や手書きのメモを楽しむと創造性が驚くほど豊かになります。",
+                        "玄関のたたきをサッと水拭きして靴を揃えておくと、良い運気と嬉しいニュースが真っ先に飛び込んできます。",
+                        "「できるかどうか」より「やってみたいか」を基準に小さな一歩を踏み出すと、最高の追い風が吹き始めます。",
+                        "季節の花や旬のフルーツを食卓に取り入れることで、自然界の瑞々しいエネルギーがあなたの生命線を輝かせます。",
+                        "自分の長所や人から褒められた言葉をスマホのメモに記録しておくと、いざというときの強いお守りになります。",
+                        "少し早起きして静かな朝の時間を味わうことで、一日の主導権を握り思い通りの展開を作り出せます。",
+                        "憧れの人や尊敬する人の考え方・習慣を一つだけ真似してみると、運気のステージが急速に引き上がります。",
+                        "背筋をスッと伸ばして普段より少し大股で歩くことで、自信と陽のエネルギーが満ちてチャンスを引き寄せます。",
+                        "寝具や枕カバーを清潔で肌触りの良いものに整えると、睡眠中の運気チャージ効率が格段にアップします。",
+                        "困っている人や迷っている人に優しい一言をかけてあげると、天からの信頼貯金が貯まり大きな助けが返ってきます。",
+                        "頭の中で考えすぎているときは、紙に思考をすべて書き出すことで本質が見え、迷いがスッと晴れ渡ります。",
+                        "お気に入りの香り（アロマや香水、ハンドクリーム）を味方につけると、一瞬で気分が切り替わり良縁を招きます。",
+                        "過去の失敗や後悔を手放し「すべては今の成長のためにあった」と受け入れることで、未来への扉が大きく開きます。",
+                        "今日一日を精一杯生きた自分自身を夜寝る前に労ってあげることで、翌朝さらに強い幸運体質へと生まれ変わります。"
+                    ];
+
+                    // ラッキーカラー / アイテム（54種類）
+                    const luckyItemsPool = [
+                        "ロイヤルブルー / 万年筆・ノート",
+                        "シャンパンゴールド / 腕時計・アクセサリー",
+                        "エメラルドグリーン / 観葉植物・ハーブティー",
+                        "サンセットオレンジ / レザー小物・ハンカチ",
+                        "パールホワイト / ガラスのグラス・お気に入りのマグ",
+                        "ディープパープル / アロマオイル・入浴剤",
+                        "ターコイズブルー / キーホルダー・スマホケース",
+                        "マスタードイエロー / トートバッグ・スニーカー",
+                        "ローズピンク / ハンドクリーム・リップバーム",
+                        "シルバーグレー / ワイヤレスイヤホン・ガジェット",
+                        "フォレストグリーン / 木製アイテム・ブックカバー",
+                        "コーラルレッド / ネクタイ・スカーフ",
+                        "ミッドナイトネイビー / 財布・カードケース",
+                        "ミントグリーン / ミントティー・タンブラー",
+                        "テラコッタブラウン / コーヒー豆・陶器の小皿",
+                        "ラベンダー / 安眠ピロー・ルームフレグランス",
+                        "アクアマリン / 折り畳み傘・パスケース",
+                        "ウォームベージュ / ストール・リネンシャツ",
+                        "チェリーピンク / 付箋・カラフルなペン",
+                        "アンバーゴールド / 蜂蜜・ナッツ類",
+                        "アイスブルー / ミネラルウォーター・氷入りの飲み物",
+                        "オリーブグリーン / キャンバスバッグ・手帳",
+                        "バーガンディ / 革靴・ベルト",
+                        "レモンイエロー / 柑橘系のアロマ・ビタミンサプリ",
+                        "チャコールグレー / 眼鏡・サングラス",
+                        "サクラピンク / 季節の和菓子・桜茶",
+                        "コバルトブルー / ボールペン・クリアファイル",
+                        "ピュアホワイト / 清潔なタオル・白いシャツ",
+                        "カッパーブロンズ / コインケース・文鎮",
+                        "ライムグリーン / フルーツジュース・サラダ",
+                        "プラムパープル / 丝綢（シルク）の小物・ポーチ",
+                        "サンドベージュ / 帽子・エコバッグ",
+                        "マリンブルー / 海の写真・貝殻モチーフ",
+                        "アプリコット / ボディクリーム・ヘアオイル",
+                        "スモーキーブルー / 陶器の花瓶・コースター",
+                        "キャメル / 名刺入れ・キーケース",
+                        "ルビーレッド / 苺・赤い果実のスイーツ",
+                        "セージグリーン / お香・キャンドル",
+                        "プラチナシルバー / ミラー（手鏡）・ブレスレット",
+                        "ハニーイエロー / カモミールティー・ブランケット",
+                        "インディゴブルー / デニムアイテム・ブックマーク",
+                        "ピーチピンク / チーク・チーフハンカチ",
+                        "モスグリーン / 苔玉・ボタニカル雑貨",
+                        "クリスタルクリア / 水晶アクセサリー・透明なボトル",
+                        "シナモンブラウン / シナモンロール・チャイティー",
+                        "スカイブルー / 飛行機・空の壁紙",
+                        "マゼンタ / チケットホルダー・ライブグッズ",
+                        "アイボリー / パールピアス・ニット小物",
+                        "ビリジアングリーン / 万年筆インク・美術書",
+                        "サンゴールド / 太陽モチーフ・柑橘フルーツ",
+                        "バイオレット / 紫陽花・アメジスト小物",
+                        "チョコレートブラウン / カカオ70%以上のチョコ",
+                        "セルリアンブルー / 地球儀・地図アプリ",
+                        "ローズゴールド / スマホリング・細身のペン"
+                    ];
+
+                    // 掌の各領域の実測値とハッシュを組み合わせて高精細にインデックスを算出
+                    const cIdx = (absHash + Math.round(brightnessSum * 1.3) + deepLineCount * 7) % catchphrases.length;
+                    const oIdx = (absHash + Math.round(upperCrease + midCrease * 1.7 + lowerCrease * 2.3)) % overallTemplates.length;
+
+                    // 生命線：親指側の厚み＋下部シワ強度＋ハッシュで分岐
+                    const lifeScore = Math.round(lowerCrease + thumbSideCrease * 0.8);
+                    const lIdx = (lifeScore > 6500 ? 0 : 4) + ((absHash + Math.round(thumbSideCrease * 1.1) + deepLineCount * 3) % (lifeReadingsPool.length - 4));
+
+                    // 頭脳線：中央シワ＋深い線の比率＋ハッシュで分岐
+                    const headScore = Math.round(midCrease + deepLineCount * 12);
+                    const hIdx = (headScore > 5800 ? 0 : 4) + ((absHash + deepLineCount * 5 + Math.round(midCrease * 0.3)) % (headReadingsPool.length - 4));
+
+                    // 感情線：上部シワ＋細かな支線の数＋ハッシュで分岐
+                    const heartScore = Math.round(upperCrease + fineLineCount * 6);
+                    const eIdx = (heartScore > 6000 ? 0 : 4) + ((absHash + fineLineCount * 5 + Math.round(upperCrease * 0.3)) % (heartReadingsPool.length - 4));
+
+                    // 金運：小指側シワ＋ハッシュで分岐
+                    const mIdx = (pinkySideCrease > 2800 ? 0 : 4) + ((absHash + Math.round(pinkySideCrease * 1.3) + deepLineCount * 2) % (moneyReadingsPool.length - 4));
+
+                    // 結婚運：上部＆小指側のバランス＋ハッシュで分岐
+                    const wIdx = ((upperCrease + pinkySideCrease) > 7200 ? 0 : 4) + ((absHash + Math.round(upperCrease * 0.7) + fineLineCount * 3) % (marriageReadingsPool.length - 4));
+
+                    const aIdx = (absHash + Math.round(lowerCrease * 0.9 + midCrease * 1.4) + deepLineCount) % advicesPool.length;
+                    const iIdx = (absHash + deepLineCount * 3 + fineLineCount * 5 + Math.round(pinkySideCrease * 0.2) + (isLeft ? 11 : 23)) % luckyItemsPool.length;
+
+                    resolve({
+                        isPalmDetected: true,
+                        catchphrase: catchphrases[cIdx],
+                        overall: overallTemplates[oIdx],
+                        lifeLine: lifeReadingsPool[lIdx % lifeReadingsPool.length],
+                        headLine: headReadingsPool[hIdx % headReadingsPool.length],
+                        heartLine: heartReadingsPool[eIdx % heartReadingsPool.length],
+                        moneyLine: moneyReadingsPool[mIdx % moneyReadingsPool.length],
+                        marriageLine: marriageReadingsPool[wIdx % marriageReadingsPool.length],
+                        advice: advicesPool[aIdx],
+                        luckyItem: luckyItemsPool[iIdx]
+                    });
+                };
+                img.src = dataUrl;
+            });
+        }
+
+        // --- Gemini API へのリクエスト関数（APIキー設定時用） ---
+        async function callGeminiPalmReading(base64Data, handSide, apiKey) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+
+            const handLabel = handSide === 'left' ? '左手（生まれ持った才能や本質・先天運）' : '右手（現在の努力や環境・後天運）';
+
+            const promptText = `あなたは経験豊富で神秘的、かつ温かみのあるプロのAI手相鑑定士です。
+ユーザーから送られた「${handLabel}」の画像を注意深く観察し、まず「人間の手のひら（または手相のイラスト）が写っているか」を判定してください。
+
+【重要ルール】
+1. 手のひらが全く写っていない場合（壁、天井、顔、真っ暗な画面、ピンボケで手が判別不能など）は、isPalmDetected を false にし、notDetectedReason に丁寧な撮り直しの案内を入れてください。
+2. 手のひらが写っている場合は、isPalmDetected を true にし、実際の画像に見えるシワ（生命線・頭脳線・感情線・財運線・結婚線の長さ、カーブ、濃さ、分岐など）を具体的に観察して鑑定結果を日本語で出力してください。`;
+
+            const payload = {
+                contents: [
+                    {
+                        role: "user",
+                        parts: [
+                            { text: promptText },
+                            {
+                                inlineData: {
+                                    mimeType: "image/jpeg",
+                                    data: base64Data
+                                }
+                            }
+                        ]
+                    }
+                ],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            isPalmDetected: { type: "BOOLEAN" },
+                            notDetectedReason: { type: "STRING" },
+                            catchphrase: { type: "STRING" },
+                            overall: { type: "STRING" },
+                            lifeLine: { type: "STRING" },
+                            headLine: { type: "STRING" },
+                            heartLine: { type: "STRING" },
+                            moneyLine: { type: "STRING" },
+                            marriageLine: { type: "STRING" },
+                            advice: { type: "STRING" },
+                            luckyItem: { type: "STRING" }
+                        },
+                        required: ["isPalmDetected", "catchphrase", "overall", "lifeLine", "headLine", "heartLine", "moneyLine", "marriageLine", "advice", "luckyItem"]
+                    }
+                }
+            };
+
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errBody = await response.text().catch(() => '');
+                throw new Error(`HTTP ${response.status} ${errBody ? '- ' + errBody.slice(0, 80) : ''}`);
+            }
+
+            const result = await response.json();
+            const textResponse = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            
+            if (!textResponse) {
+                throw new Error("Empty response from model");
+            }
+
+            return JSON.parse(textResponse);
+        }
+
+        // --- 鑑定結果を画面に反映 ---
+        function displayResult(data) {
+            latestResultData = data;
+            document.getElementById('result-engine-badge').textContent = data._usedGemini ? 'Gemini AI リアル鑑定完了' : '掌紋画像解析 鑑定完了';
+            document.getElementById('result-catchphrase').textContent = `「${data.catchphrase}」`;
+
+            // 検出した実際のシワ（手相ライン）をサムネイル写真の上にハイライト描画して「どこを観て占ったか」を可視化
+            if (data._detectedLines && data._detectedLines.length > 0) {
+                const thumbEl = document.getElementById('captured-thumbnail');
+                const baseImg = new Image();
+                baseImg.onload = () => {
+                    const tc = document.createElement('canvas');
+                    tc.width = baseImg.width;
+                    tc.height = baseImg.height;
+                    const tctx = tc.getContext('2d');
+                    tctx.drawImage(baseImg, 0, 0);
+
+                    // 読み取った手相の溝をゴールド〜エメラルドの光るドットでオーバーレイ表示
+                    data._detectedLines.forEach(linePts => {
+                        linePts.forEach(pt => {
+                            const px = pt.x * tc.width;
+                            const py = pt.y * tc.height;
+                            // 上段＝感情線(ピンク)、中段＝頭脳線(ブルー)、下段＝生命線(グリーン)
+                            if (pt.y < 0.54) tctx.fillStyle = 'rgba(244, 114, 182, 0.78)';
+                            else if (pt.y < 0.66) tctx.fillStyle = 'rgba(96, 165, 250, 0.78)';
+                            else tctx.fillStyle = 'rgba(52, 211, 153, 0.78)';
+                            tctx.beginPath();
+                            tctx.arc(px, py, Math.max(2.2, tc.width * 0.0055), 0, Math.PI * 2);
+                            tctx.fill();
+                        });
+                    });
+                    thumbEl.src = tc.toDataURL('image/jpeg', 0.9);
+                };
+                baseImg.src = thumbEl.src;
+            }
+            document.getElementById('result-overall').textContent = data.overall;
+            document.getElementById('result-life').textContent = data.lifeLine;
+            document.getElementById('result-head').textContent = data.headLine;
+            document.getElementById('result-heart').textContent = data.heartLine;
+            document.getElementById('result-money').textContent = data.moneyLine;
+            document.getElementById('result-marriage').textContent = data.marriageLine;
+            document.getElementById('result-advice').textContent = data.advice;
+            document.getElementById('result-lucky-item').textContent = data.luckyItem;
+
+            loadingSection.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- 鑑定結果をクリップボードにコピー ---
+        function copyResultText() {
+            if (!latestResultData) return;
+            const handStr = currentHand === 'left' ? '左手（先天運）' : '右手（後天運）';
+            const shareText = [
+                `【AI手相占い 鑑定結果 - ${handStr}】`,
+                `「${latestResultData.catchphrase}」`,
+                ``,
+                `■ 総合運`,
+                latestResultData.overall,
+                ``,
+                `■ 生命線（健康・バイタリティ）`,
+                latestResultData.lifeLine,
+                ``,
+                `■ 頭脳線（才能・仕事運）`,
+                latestResultData.headLine,
+                ``,
+                `■ 感情線（恋愛・対人）`,
+                latestResultData.heartLine,
+                ``,
+                `■ 金運・財運線`,
+                latestResultData.moneyLine,
+                ``,
+                `■ 結婚運・結婚線`,
+                latestResultData.marriageLine,
+                ``,
+                `■ 開運アドバイス`,
+                latestResultData.advice,
+                `ラッキーアイテム：${latestResultData.luckyItem}`
+            ].join('\n');
+
+            const textarea = document.createElement('textarea');
+            textarea.value = shareText;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+
+            const btn = document.getElementById('btn-copy-result');
+            const span = btn.querySelector('span');
+            const originalText = span.textContent;
+            span.textContent = 'コピーしました！';
+            btn.classList.add('border-emerald-400', 'text-emerald-300');
+            setTimeout(() => {
+                span.textContent = originalText;
+                btn.classList.remove('border-emerald-400', 'text-emerald-300');
+            }, 2200);
+        }
+
+        // --- 鑑定結果カード画像をCanvasで生成してPNGダウンロード ---
+        function downloadResultCard() {
+            if (!latestResultData) return;
+            const cardCanvas = document.createElement('canvas');
+            cardCanvas.width = 900;
+            cardCanvas.height = 1220;
+            const ctx = cardCanvas.getContext('2d');
+
+            // 背景グラデーション
+            const bg = ctx.createLinearGradient(0, 0, 900, 1220);
+            bg.addColorStop(0, '#0d0714');
+            bg.addColorStop(0.5, '#1d1030');
+            bg.addColorStop(1, '#0d0714');
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, 900, 1220);
+
+            // ゴールドの外枠
+            ctx.strokeStyle = '#d4af37';
+            ctx.lineWidth = 4;
+            ctx.strokeRect(28, 28, 844, 1164);
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(40, 40, 820, 1140);
+
+            // タイトルヘッダー
+            ctx.fillStyle = '#d4af37';
+            ctx.font = 'bold 28px serif';
+            ctx.textAlign = 'center';
+            const handStr = currentHand === 'left' ? '左手（先天運）' : '右手（後天運）';
+            ctx.fillText(`✦ AI手相占い 鑑定書【${handStr}】✦`, 450, 95);
+
+            // テキスト折り返し描画ヘルパー
+            function drawWrappedText(text, x, y, maxWidth, lineHeight, maxLines = 4) {
+                const chars = text.split('');
+                let line = '';
+                let currentY = y;
+                let lineCount = 0;
+                for (let i = 0; i < chars.length; i++) {
+                    const testLine = line + chars[i];
+                    if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+                        ctx.fillText(line, x, currentY);
+                        line = chars[i];
+                        currentY += lineHeight;
+                        lineCount++;
+                        if (lineCount >= maxLines - 1) {
+                            // 最終行は省略記号付きで収める
+                            let rest = line + chars.slice(i + 1).join('');
+                            while (ctx.measureText(rest + '…').width > maxWidth && rest.length > 0) {
+                                rest = rest.slice(0, -1);
+                            }
+                            ctx.fillText(rest + (chars.length > i + line.length ? '…' : ''), x, currentY);
+                            return currentY + lineHeight;
+                        }
+                    } else {
+                        line = testLine;
+                    }
+                }
+                ctx.fillText(line, x, currentY);
+                return currentY + lineHeight;
+            }
+
+            // キャッチコピー
+            ctx.fillStyle = '#f3e5ab';
+            ctx.font = 'bold 30px serif';
+            let nextY = drawWrappedText(`「${latestResultData.catchphrase}」`, 450, 155, 780, 42, 2);
+
+            // サムネイル画像と総合運エリア
+            const thumbImg = document.getElementById('captured-thumbnail');
+            if (thumbImg && thumbImg.complete && thumbImg.naturalWidth > 0) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(70, nextY + 10, 165, 215, 14);
+                ctx.clip();
+                ctx.drawImage(thumbImg, 70, nextY + 10, 165, 215);
+                ctx.restore();
+                ctx.strokeStyle = '#d4af37';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(70, nextY + 10, 165, 215);
+            }
+
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#d4af37';
+            ctx.font = 'bold 20px sans-serif';
+            ctx.fillText('【総合運】', 260, nextY + 35);
+            ctx.fillStyle = '#f1f5f9';
+            ctx.font = '18px sans-serif';
+            drawWrappedText(latestResultData.overall, 260, nextY + 68, 565, 28, 6);
+
+            // 5つの運勢セクションを描画
+            const sections = [
+                { title: '■ 生命線（健康・バイタリティ）', color: '#6ee7b7', text: latestResultData.lifeLine },
+                { title: '■ 頭脳線（才能・仕事運）', color: '#93c5fd', text: latestResultData.headLine },
+                { title: '■ 感情線（恋愛・対人）', color: '#f9a8d4', text: latestResultData.heartLine },
+                { title: '■ 金運・財運線（財力・商才）', color: '#fcd34d', text: latestResultData.moneyLine },
+                { title: '■ 結婚運・結婚線（良縁・パートナー）', color: '#fda4af', text: latestResultData.marriageLine }
+            ];
+
+            let secY = nextY + 265;
+            sections.forEach(sec => {
+                ctx.fillStyle = sec.color;
+                ctx.font = 'bold 20px sans-serif';
+                ctx.fillText(sec.title, 70, secY);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = '17px sans-serif';
+                secY = drawWrappedText(sec.text, 70, secY + 28, 760, 25, 3) + 14;
+            });
+
+            // ラッキーアドバイス枠
+            ctx.fillStyle = 'rgba(212, 175, 55, 0.12)';
+            ctx.fillRect(65, secY + 5, 770, 125);
+            ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
+            ctx.lineWidth = 1.5;
+            ctx.strokeRect(65, secY + 5, 770, 125);
+
+            ctx.fillStyle = '#d4af37';
+            ctx.font = 'bold 19px sans-serif';
+            ctx.fillText(`✦ 開運アドバイス（ラッキー：${latestResultData.luckyItem}）`, 85, secY + 36);
+            ctx.fillStyle = '#f3e5ab';
+            ctx.font = '17px sans-serif';
+            drawWrappedText(latestResultData.advice, 85, secY + 66, 730, 25, 2);
+
+            // ダウンロード実行
+            const link = document.createElement('a');
+            link.download = `palm-reading-${currentHand}-${Date.now()}.png`;
+            link.href = cardCanvas.toDataURL('image/png');
+            link.click();
+        }
+
+        // --- もう一度占う（初期画面へ戻る） ---
+        function resetApp() {
+            resultSection.classList.add('hidden');
+            cameraSection.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            if (isAutoCaptureEnabled && !isDemoMode) {
+                resetAutoDetectState();
+                startAutoDetectionLoop();
+            }
+        }
+
+        // 初期ロード時にガイド枠の向き（デフォルト左手＝親指が右）とAPIバッジ状態を確定させる
+        updatePalmGuideOrientation();
+        updateApiKeyBadge();
+    </script>
+</body>
+</html>
